@@ -135,6 +135,31 @@ a { color: inherit; }
 .tip { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 .tip b { color: var(--gold); }
 
+/* 한마디 상태 표시 */
+.keys { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.st { display: inline-block; font-size: 11.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.st.in { background: #1f4a40; color: var(--mint); } .st.dup { background: #34305a; color: #ddd3ff; } .st.cut { background: #4a3e25; color: #ffe0a8; }
+.st.similar { background: #3d3a28; color: #e9dca8; } .st.excluded { background: #4a2a25; color: #ffc4b8; }
+.feed .meta .st { margin-right: 6px; vertical-align: 1px; }
+.feed li.cut .txt, .feed li.dup .txt, .feed li.similar .txt { color: #b7c9c4; }
+.draw-info { font-size: 13px; color: var(--muted); font-weight: 650; }
+.sheet p.us sup.same { color: #ddd3ff; }
+
+/* 완성곡 등록 */
+.tracks { margin-top: 12px; }
+.field-label { display: block; font-size: 13px; color: var(--muted); font-weight: 750; margin-bottom: 5px; }
+.field { width: min(460px, 100%); min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--stroke); background: #0b1b1e; }
+.slots { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.slot { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--stroke); background: #0f2226; }
+.slot.on { border-style: solid; border-color: #2f5d52; }
+.slot .no { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--raised); font-weight: 900; font-size: 18px; color: var(--muted); }
+.slot.on .no { background: var(--mint); color: #062a20; }
+.slot .meta strong { display: block; font-size: 15px; }
+.slot .meta span { font-size: 12.5px; color: var(--muted); }
+.slot audio { display: block; width: min(420px, 100%); height: 34px; margin-top: 6px; }
+.slot .acts { display: flex; gap: 6px; }
+.slot .acts label { cursor: pointer; }
+
 /* 로그인 */
 .login { max-width: 420px; margin: 12vh auto 0; padding: 26px; border-radius: 20px; background: var(--panel); border: 1px solid var(--stroke); text-align: center; }
 .login img { width: 120px; margin: 0 auto 6px; display: block; }

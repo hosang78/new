@@ -41,6 +41,21 @@ button { cursor: pointer; }
 .closed.shake { animation: shake .4s; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 
+/* ---------- 완성곡 듣기 · 내려받기 ---------- */
+.songs { margin: 14px 14px 0; padding: 16px; border-radius: 22px; color: #eafff7; background: radial-gradient(circle at 100% 0, #23947a 0, transparent 55%), var(--deep); box-shadow: 0 10px 28px #0c2f2a40; }
+.songs-head { display: flex; align-items: center; gap: 10px; }
+.songs-head img { width: 64px; height: auto; flex: none; }
+.songs-head span { font-size: 12px; font-weight: 900; letter-spacing: .08em; color: #8fe3c5; }
+.songs-head h2 { margin: 1px 0 0; font-size: 20px; letter-spacing: -.04em; line-height: 1.25; }
+.song-nos { display: flex; gap: 8px; margin: 12px 0 0; flex-wrap: wrap; }
+.song-nos:empty { display: none; }
+.song-nos button { width: 44px; height: 44px; border-radius: 14px; border: 1px solid #3c7f6e; background: #12413a; color: #cdeee2; font-weight: 900; font-size: 17px; }
+.song-nos button[aria-pressed="true"] { background: var(--sun); border-color: var(--sun); color: var(--deep); }
+.songs audio { display: block; width: 100%; margin-top: 12px; }
+.songs .btn.dl { width: 100%; margin-top: 10px; border: 0; background: var(--sun); color: var(--deep); font-size: 16px; }
+.songs .btn.dl:disabled { opacity: .6; }
+.songs-note { margin: 8px 0 0; font-size: 12.5px; color: #a9d6c7; text-align: center; }
+
 /* ---------- 트랙(질문) ---------- */
 main { padding: 16px 14px 0; display: grid; gap: 12px; }
 .track { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px 16px 16px; box-shadow: 0 6px 20px #0c3a2f0d; scroll-margin-top: 12px; }

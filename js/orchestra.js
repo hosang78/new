@@ -165,6 +165,61 @@
     $("t-line").scrollIntoView({ block: "start" });
   });
 
+  /* ---------- 완성곡 듣기 · 내려받기 ---------- */
+  let tracks = [], cur = null, trackKey = "";
+  const player = $("player");
+  function renderTracks(list) {
+    list = Array.isArray(list) ? list : [];
+    const key = JSON.stringify(list.map(t => [t.no, t.updatedAt, t.title]));
+    if (key === trackKey) return; trackKey = key; tracks = list;
+    $("songs").hidden = !list.length;
+    if (!list.length) { cur = null; return; }
+    const nav = $("songNos"); nav.replaceChildren();
+    if (list.length > 1) list.forEach(t => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = t.no; b.setAttribute("aria-label", t.no + "번 곡 " + (t.title || ""));
+      b.addEventListener("click", () => pick(t.no)); nav.appendChild(b);
+    });
+    pick(cur && list.some(t => t.no === cur.no) ? cur.no : list[0].no);
+  }
+  function pick(no) {
+    cur = tracks.find(t => t.no === no) || tracks[0];
+    $("songNos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.textContent) === cur.no)));
+    $("songTitle").textContent = cur.title || "우리라는 노래";
+    player.dataset.blob = "";
+    if (cur.url) player.src = cur.url;
+    else { player.removeAttribute("src"); const t = cur; blobUrl(t).then(u => { if (cur === t) player.src = u; }).catch(() => { $("songNote").textContent = "곡을 불러오지 못했어요. [내려받기]를 다시 눌러 주세요."; }); }
+    $("songNote").textContent = "휴대폰에 저장해 두고 언제든 들어요.";
+  }
+  async function fetchBlob(t) {     // 드라이브 링크 공유가 막혀 있을 때: 앱을 거쳐 받기
+    const r = await fetch(URL + "?action=track&no=" + t.no + "&_=" + Date.now(), { redirect: "follow" });
+    const j = await r.json(); if (!j.ok) throw new Error(j.message || "받지 못했어요");
+    const bin = atob(j.data), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: j.mime || t.mime || "audio/mpeg" });
+  }
+  async function blobUrl(t) {
+    if (player.dataset.blob) return player.dataset.blob;
+    $("songNote").textContent = "곡을 불러오는 중…";
+    const u = window.URL.createObjectURL(await fetchBlob(t));
+    player.dataset.blob = u; $("songNote").textContent = "휴대폰에 저장해 두고 언제든 들어요.";
+    return u;
+  }
+  player.addEventListener("play", async () => { if (!player.getAttribute("src") && cur) { try { player.src = await blobUrl(cur); player.play(); } catch (e) { $("songNote").textContent = "곡을 불러오지 못했어요. 잠시 후 다시 눌러 주세요."; } } });
+  player.addEventListener("error", async () => { if (cur && cur.url && !player.dataset.blob) { try { player.src = await blobUrl(cur); } catch (e) {} } });
+  $("songDl").addEventListener("click", async () => {
+    if (!cur) return;
+    const a = document.createElement("a");
+    a.download = cur.name || "우리라는노래.mp3";
+    if (cur.url) a.href = cur.url;
+    else {
+      const b = $("songDl"); b.disabled = true; b.textContent = "준비 중…";
+      try { a.href = await blobUrl(cur); } catch (e) { $("songNote").textContent = "내려받지 못했어요. 잠시 후 다시 눌러 주세요."; b.disabled = false; b.textContent = "⬇ 내려받기"; return; }
+      b.disabled = false; b.textContent = "⬇ 내려받기";
+    }
+    document.body.appendChild(a); a.click(); a.remove();
+    $("songNote").textContent = "내려받기를 시작했어요. 아이폰은 '파일' 앱의 다운로드 폴더에 저장돼요.";
+  });
+
   /* ---------- 열림 상태 · 참여 인원 ---------- */
   function setLocked(v) {
     locked = !!v;
@@ -180,6 +235,7 @@
       if (!j.ok) return;
       setLocked(j.locked);
       if (typeof j.count === "number") $("count").textContent = j.count;
+      renderTracks(j.tracks);
       if (first) {
         if (j.mine) { const m = { words: j.mine.words, genre: j.mine.genre, mood: j.mine.mood, instrument: j.mine.instrument, line: j.mine.line }; store.set(SENT, m); load(m); showDone(m, false); $("h-done").textContent = "이미 참여했어요!"; $("doneSub").textContent = "고치고 싶으면 [내 선택 수정]을 눌러 다시 보내 주세요."; }
         else store.set(SENT, null);   // 관리자가 새로 시작했으면 예전 기록은 지움

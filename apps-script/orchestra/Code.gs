@@ -6,6 +6,8 @@
  *  - 관리자 화면(orchestra-admin.html)이 3초마다 전체 응답을 읽어 실시간 집계 · 가사지 · Gemini 프롬프트를 만듦
  *  - 관리자가 메인 화면에서 [활성화]를 누르면 응답을 비우고 0명부터 시작
  *  - 관리자는 부적절한 한마디를 '제외'할 수 있음 (가사지에서 빠짐)
+ *  - 관리자가 완성곡(음원)을 1~5번에 올리면 참여 화면에 [1][2] 버튼이 생기고 듣기·내려받기 가능
+ *    (내 드라이브 '수협 AI 오케스트라_완성곡' 폴더에 저장, '링크가 있는 모든 사용자 보기'로 공유)
  *
  * 처음 한 번만
  *  1. script.google.com → 새 프로젝트 → 이 코드 붙여 넣기 → 저장
@@ -20,6 +22,9 @@ const TAB = '응답';
 const HEAD = ['참여자', '제출 시각', '단어1', '단어2', '단어3', '장르', '분위기', '악기', '나의 한마디', '제외'];
 const LINE_MIN = 6, LINE_MAX = 16;
 const TOKEN_DAYS = 30;
+const TRACK_FOLDER = '수협 AI 오케스트라_완성곡';
+const MAX_TRACKS = 5;
+const MAX_TRACK_BYTES = 30 * 1024 * 1024;   // 30MB (업로드가 base64라 Apps Script 한도 안에 들어가게)
 // js/orchestra-data.js 의 선택지와 같아야 합니다
 const OPTIONS = {
   words: ['바다', '파도', '수평선', '등대', '항해', '푸른빛', '첫걸음', '설렘', '도전', '새로운 시작', '꿈', '청춘',
@@ -34,6 +39,7 @@ const BAD_WORDS = ['시발', '씨발', '씨바', '시바', 'ㅅㅂ', 'ㅆㅂ', '
 function setup() {
   const ss = book_(true);
   sheet_(ss);
+  trackFolder_();
   const p = props_();
   if (!p.getProperty('LOCKED')) p.setProperty('LOCKED', 'Y');   // 처음엔 비활성
   Logger.log('준비 완료! 응답 시트: ' + ss.getUrl());
@@ -63,8 +69,9 @@ function sheet_(ss) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
-    if (p.action === 'status') return json_({ ok: true, locked: isLocked_(), count: count_() });
-    if (p.action === 'mine') return json_({ ok: true, locked: isLocked_(), count: count_(), mine: mine_(clean_(p.deviceId, 30)) });
+    if (p.action === 'status') return json_({ ok: true, locked: isLocked_(), count: count_(), tracks: listTracks_() });
+    if (p.action === 'mine') return json_({ ok: true, locked: isLocked_(), count: count_(), tracks: listTracks_(), mine: mine_(clean_(p.deviceId, 30)) });
+    if (p.action === 'track') return json_(getTrack_(Number(p.no)));
     return json_({ ok: true, message: '수협 AI 오케스트라 작동 중', locked: isLocked_() });
   } catch (err) { return json_({ ok: false, error: 'server', message: String(err && err.message || err) }); }
 }
@@ -82,6 +89,9 @@ function doPost(e) {
       if (b.action === 'admin_info') return json_({ ok: true, locked: isLocked_(), count: count_(), startedAt: props_().getProperty('STARTED_AT') || '' });
       if (b.action === 'admin_lock') return json_(setLock_(!!b.locked));
       if (b.action === 'admin_data') return json_(adminData_(b.rev));
+      if (b.action === 'admin_tracks') return json_({ ok: true, tracks: listTracks_() });
+      if (b.action === 'admin_track_put') return json_(putTrack_(b));
+      if (b.action === 'admin_track_delete') return json_(deleteTrack_(Number(b.no)));
       if (b.action === 'admin_exclude') return json_(exclude_(clean_(b.id, 30), !!b.excluded));
     }
     return json_({ ok: false, error: 'unknown', message: '알 수 없는 요청' });
@@ -189,6 +199,66 @@ function setLock_(locked) {
     bump_();
     return { ok: true, locked: isLocked_(), reset: !locked && was };
   } finally { lock.releaseLock(); }
+}
+
+/* ---------------- 완성곡 (번호별 음원) ---------------- */
+function tracksMeta_() { try { return JSON.parse(props_().getProperty('TRACKS') || '{}'); } catch (e) { return {}; } }
+function saveTracksMeta_(m) { props_().setProperty('TRACKS', JSON.stringify(m)); }
+function trackFolder_() {
+  const id = props_().getProperty('TRACK_FOLDER_ID');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const f = DriveApp.createFolder(TRACK_FOLDER);
+  props_().setProperty('TRACK_FOLDER_ID', f.getId());
+  return f;
+}
+const dl_ = id => 'https://drive.google.com/uc?export=download&id=' + id;
+function listTracks_() {
+  const m = tracksMeta_();
+  return Object.keys(m).map(Number).sort((a, b) => a - b).map(no => ({ no, title: m[no].title || '', name: m[no].name || '', mime: m[no].mime || '',
+    size: m[no].size || 0, updatedAt: m[no].updatedAt || '', url: m[no].shared ? dl_(m[no].fileId) : '' }));
+}
+function getTrack_(no) {
+  const m = tracksMeta_()[no];
+  if (!m) return { ok: false, error: 'not_found', message: '등록된 곡이 없습니다.' };
+  try {
+    const blob = DriveApp.getFileById(m.fileId).getBlob();
+    return { ok: true, no, name: m.name, mime: m.mime, data: Utilities.base64Encode(blob.getBytes()) };
+  } catch (e) { return { ok: false, error: 'not_found', message: '파일을 찾을 수 없습니다.' }; }
+}
+function putTrack_(b) {
+  const no = Math.floor(Number(b.no));
+  if (!(no >= 1 && no <= MAX_TRACKS)) return { ok: false, error: 'bad', message: '번호는 1~' + MAX_TRACKS + ' 사이여야 합니다.' };
+  const mime = String(b.mime || '');
+  if (!/^(audio\/|video\/mp4)/.test(mime)) return { ok: false, error: 'bad', message: '음원 파일(mp3, m4a, wav 등)만 올릴 수 있어요.' };
+  let bytes;
+  try { bytes = Utilities.base64Decode(String(b.data || '')); } catch (e) { return { ok: false, error: 'bad', message: '파일을 읽지 못했습니다.' }; }
+  if (!bytes.length) return { ok: false, error: 'bad', message: '파일이 비어 있습니다.' };
+  if (bytes.length > MAX_TRACK_BYTES) return { ok: false, error: 'too_large', message: '30MB 이하 파일만 올릴 수 있어요.' };
+  const name = String(b.name || ('track-' + no)).replace(/[\\/:*?"<>|\u0000-\u001F]/g, '_').slice(0, 80);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const m = tracksMeta_(), prev = m[no] || {};
+    if (prev.fileId) { try { DriveApp.getFileById(prev.fileId).setTrashed(true); } catch (e) {} }
+    const file = trackFolder_().createFile(Utilities.newBlob(bytes, mime, name));
+    let shared = false;
+    try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); shared = true; } catch (e) {}   // 회사 정책상 막히면 앱을 거쳐 내려받음
+    const tz = Session.getScriptTimeZone() || 'Asia/Seoul';
+    m[no] = { fileId: file.getId(), name, mime, size: bytes.length, shared,
+      title: String(b.title || '').replace(/[\u0000-\u001F<>]/g, '').trim().slice(0, 40) || prev.title || '',
+      updatedAt: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm') };
+    saveTracksMeta_(m);
+  } finally { lock.releaseLock(); }
+  return { ok: true, tracks: listTracks_() };
+}
+function deleteTrack_(no) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const m = tracksMeta_();
+    if (m[no]) { try { DriveApp.getFileById(m[no].fileId).setTrashed(true); } catch (e) {} delete m[no]; saveTracksMeta_(m); }
+  } finally { lock.releaseLock(); }
+  return { ok: true, tracks: listTracks_() };
 }
 
 /* ---------------- 관리자 로그인 ---------------- */

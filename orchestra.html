@@ -8,7 +8,7 @@
 <meta name="description" content="단어·장르·분위기와 나의 한마디를 골라 신입 동기들의 입사 기념곡을 함께 만들어요.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/orchestra.css?v=20261129d">
+<link rel="stylesheet" href="css/orchestra.css?v=20261129e">
 </head>
 <body>
 <div class="app">
@@ -20,6 +20,13 @@
     <p class="lead">내가 고른 단어, 나의 한마디가 동기들의 입사 기념곡 가사가 돼요.</p>
     <div class="chips"><span class="pill" id="state"><i></i><span>확인 중</span></span><span class="pill">지금까지 <b id="count">0</b>명 참여</span></div>
   </header>
+  <section class="songs" id="songs" hidden aria-labelledby="songTitle">
+    <div class="songs-head"><img src="assets/orchestra/disc.gif" alt=""><div><span>완성곡이 나왔어요!</span><h2 id="songTitle">우리라는 노래</h2></div></div>
+    <nav class="song-nos" id="songNos" aria-label="곡 번호"></nav>
+    <audio id="player" controls preload="none"></audio>
+    <button class="btn primary dl" id="songDl" type="button">⬇ 내려받기</button>
+    <p class="songs-note" id="songNote">휴대폰에 저장해 두고 언제든 들어요.</p>
+  </section>
   <p class="closed" id="closed" hidden>아직 열리지 않았어요. 진행자가 열면 보낼 수 있어요. (미리 골라 두어도 돼요)</p>
 
   <form id="form" novalidate>
@@ -56,7 +63,7 @@
         <div class="line-rule" id="lineRule"><span>6~16자 · 노래 한 줄 길이예요</span><span>고운 말로 ♪</span></div>
         <div class="lyric" aria-live="polite"><img src="assets/orchestra/disc.png" alt=""><span>가사 미리보기</span><q id="preview" class="empty">한마디를 적으면 여기에 가사처럼 보여요</q></div>
         <div class="ideas" id="ideas" aria-label="예시 넣기"></div>
-        <p class="help">적은 말은 <b>한 글자도 바꾸지 않고</b> 그대로 가사에 들어가요. 참여 인원이 많으면 동기의 한마디와 이어서 한 줄로 불러요.</p>
+        <p class="help">적은 말은 <b>한 글자도 바꾸지 않고</b> 그대로 가사에 들어가요. 인원이 많으면 동기의 한마디와 이어서 한 줄로 부르고, 한 곡(3분)에 다 못 담으면 추첨으로 골라요.</p>
         <p class="note" id="n-line" aria-live="polite"></p>
       </section>
 
@@ -90,7 +97,7 @@
 
 <script src="js/config.js?v=20261129d"></script>
 <script src="js/api.js?v=20261129d"></script>
-<script src="js/orchestra-data.js?v=20261129d"></script>
-<script src="js/orchestra.js?v=20261129d"></script>
+<script src="js/orchestra-data.js?v=20261129e"></script>
+<script src="js/orchestra.js?v=20261129e"></script>
 </body>
 </html>

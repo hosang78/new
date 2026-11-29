@@ -8,7 +8,7 @@
 <title>진행자 화면 · 수협 AI 오케스트라</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/orchestra-admin.css?v=20261129d">
+<link rel="stylesheet" href="css/orchestra-admin.css?v=20261129e">
 </head>
 <body>
 <!-- 로그인 -->
@@ -43,9 +43,9 @@
 
     <dl class="kpis">
       <div class="kpi"><dt>참여 인원</dt><dd id="kPeople">0<small>명</small></dd><p id="kPeopleSub">응답 1인 1개 · 다시 내면 덮어씀</p></div>
-      <div class="kpi sky"><dt>가사에 들어갈 한마디</dt><dd id="kLines">0<small>개</small></dd><p id="kLinesSub">제외 0개</p></div>
+      <div class="kpi sky"><dt>이번 가사에 들어간 한마디</dt><dd id="kLines">0<small>개</small></dd><p id="kLinesSub">같은 문구·제외·3분 초과분은 빠져요</p></div>
       <div class="kpi violet"><dt>가사지 줄 수</dt><dd id="kRows">0<small>줄</small></dd><p id="kRowsSub">16줄까지 한 사람씩</p></div>
-      <div class="kpi gold"><dt>예상 곡 길이 (대략)</dt><dd id="kTime">-</dd><div class="meter"><i id="kMeter"></i></div><p id="kTimeSub">Gemini Pro 최대 3분</p></div>
+      <div class="kpi gold"><dt>예상 곡 길이 (대략)</dt><dd id="kTime">-</dd><div class="meter"><i id="kMeter"></i></div><p id="kTimeSub">한 곡 · 3분 이내로 맞춰요</p></div>
     </dl>
 
     <div class="grid3">
@@ -71,23 +71,20 @@
 
     <div class="grid2">
       <section class="card" aria-labelledby="h-feed">
-        <div class="head"><div><h2 id="h-feed">실시간 한마디</h2><p class="sub" id="feedSub">최신순 · 부적절한 말은 [제외]하면 가사에서 빠져요</p></div>
+        <div class="head"><div><h2 id="h-feed">실시간 한마디</h2><p class="sub" id="feedSub">최신순 · 부적절한 말은 [제외]하면 가사에서 빠져요</p><p class="keys"><b class="st in">가사에</b><b class="st dup">같은 문구</b><b class="st cut">이번엔 빠짐</b><b class="st similar">비슷한 말</b><b class="st excluded">제외</b></p></div>
           <input class="search" id="search" type="search" placeholder="한마디 검색" aria-label="한마디 검색"></div>
         <ol class="feed" id="feed"></ol>
         <p class="empty" id="feedEmpty">아직 들어온 한마디가 없어요.</p>
       </section>
       <section class="card" aria-labelledby="h-sheet">
-        <div class="head"><div><h2 id="h-sheet">가사지 미리보기</h2><p class="sub">초록 줄 = 신입직원이 쓴 그대로 · <span style="color:var(--gold)">2명</span> = 두 사람 한마디를 한 줄로</p></div><span class="pill c" id="sheetPart" hidden></span></div>
+        <div class="head"><div><h2 id="h-sheet">가사지 미리보기</h2><p class="sub">초록 줄 = 신입직원이 쓴 그대로 · <span style="color:var(--gold)">2명</span> = 두 사람 한마디를 한 줄로</p></div><span class="pill c" id="drawNo">추첨 #1</span></div>
         <div class="sheet" id="sheet"></div>
       </section>
     </div>
 
     <section class="card prompt" aria-labelledby="h-prompt">
       <div class="head"><div><h2 id="h-prompt"><label for="prompt">Gemini 음악 요청 프롬프트</label></h2><p class="sub">응답이 들어올 때마다 자동으로 다시 만들어져요</p></div>
-        <div class="tools">
-          <span class="seg" id="partsSeg" role="group" aria-label="곡 수"><button type="button" data-parts="1" aria-pressed="true">1곡</button><button type="button" data-parts="2" aria-pressed="false">2곡으로 나누기</button></span>
-          <span class="seg" id="partSeg" role="group" aria-label="몇 번째 곡" hidden><button type="button" data-part="1" aria-pressed="true">1번 곡</button><button type="button" data-part="2" aria-pressed="false">2번 곡</button></span>
-        </div></div>
+        <div class="tools"><span class="draw-info" id="drawInfo"></span><button class="btn warn" id="reroll" type="button">🎲 다시 뽑기</button></div></div>
       <textarea id="prompt" readonly spellcheck="false"></textarea>
       <div class="foot"><button class="btn primary" id="copyPrompt" type="button">프롬프트 복사</button><button class="btn" id="copySheet" type="button">가사지만 복사</button><span class="ok" id="copied" role="status"></span></div>
       <ol class="howto">
@@ -98,13 +95,21 @@
       </ol>
       <p class="tip" id="tip"></p>
     </section>
+
+    <section class="card tracks" aria-labelledby="h-tracks">
+      <div class="head"><div><h2 id="h-tracks">완성곡 등록</h2><p class="sub">Gemini에서 받은 음원을 번호에 올리면 참여 화면에 <b>1, 2, 3</b> 버튼이 생기고 신입직원이 듣고 내려받을 수 있어요. 파일이 있는 번호만 보여요.</p></div></div>
+      <label class="field-label" for="trackTitle">버튼 제목 (선택, 올릴 때 함께 저장)</label>
+      <input class="field" id="trackTitle" maxlength="40" placeholder="예: 우리라는 노래 (K-POP 버전)">
+      <ul class="slots" id="slots"></ul>
+      <p class="tip" id="trackStatus" role="status"></p>
+    </section>
   </main>
   <footer>수협 AI 오케스트라 · 이 화면은 관리자만 볼 수 있어요</footer>
 </div>
 
-<script src="js/config.js?v=20261129d"></script>
-<script src="js/api.js?v=20261129d"></script>
-<script src="js/orchestra-data.js?v=20261129d"></script>
-<script src="js/orchestra-admin.js?v=20261129d"></script>
+<script src="js/config.js?v=20261129e"></script>
+<script src="js/api.js?v=20261129e"></script>
+<script src="js/orchestra-data.js?v=20261129e"></script>
+<script src="js/orchestra-admin.js?v=20261129e"></script>
 </body>
 </html>
