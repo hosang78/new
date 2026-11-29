@@ -88,14 +88,15 @@
     const dot = el("i", "ab-dot");
     const txt = el("span", "ab-text", "확인 중…");
     const btn = el("button", "ab-btn", "…"); btn.type = "button"; btn.disabled = true;
-    box.append(tag, dot, txt);
+    const acts = el("span", "ab-acts");      // 버튼 묶음: 자리가 모자라면 통째로 다음 줄로
+    box.append(tag, dot, txt, acts);
     if (k.adminHref) {          // 활성화/비활성화 왼쪽: 그 메뉴의 관리자(진행자) 화면 열기
       const adm = el("a", "ab-btn ab-admin", "관리자 화면"); adm.href = k.adminHref; adm.target = "_blank"; adm.rel = "noopener";
       adm.setAttribute("aria-label", k.label + " 관리자 화면 열기");
       adm.addEventListener("click", ev => ev.stopPropagation());
-      box.appendChild(adm);
+      acts.appendChild(adm);
     }
-    box.appendChild(btn);
+    acts.appendChild(btn);
     let locked = null;
     const paint = () => {
       box.classList.toggle("is-locked", !!locked);
