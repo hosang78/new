@@ -49,7 +49,7 @@
       clear: () => store.set("games-admin-token", null)
     },
     orchestra: {
-      label: "AI 오케스트라", confirmOpen: "응답을 비우고 시작할까요?", openLabel: "활성화 (새로 시작)",
+      label: "AI 오케스트라", adminHref: "orchestra-admin.html", confirmOpen: "응답을 비우고 시작할까요?", openLabel: "활성화 (새로 시작)",
       token: () => ORCH_URL && store.get("orch-admin-token", null),
       get: async () => {
         const r = await fetch(ORCH_URL + "?action=status&_=" + Date.now(), { redirect: "follow" });
@@ -88,7 +88,14 @@
     const dot = el("i", "ab-dot");
     const txt = el("span", "ab-text", "확인 중…");
     const btn = el("button", "ab-btn", "…"); btn.type = "button"; btn.disabled = true;
-    box.append(tag, dot, txt, btn);
+    box.append(tag, dot, txt);
+    if (k.adminHref) {          // 활성화/비활성화 왼쪽: 그 메뉴의 관리자(진행자) 화면 열기
+      const adm = el("a", "ab-btn ab-admin", "관리자 화면"); adm.href = k.adminHref; adm.target = "_blank"; adm.rel = "noopener";
+      adm.setAttribute("aria-label", k.label + " 관리자 화면 열기");
+      adm.addEventListener("click", ev => ev.stopPropagation());
+      box.appendChild(adm);
+    }
+    box.appendChild(btn);
     let locked = null;
     const paint = () => {
       box.classList.toggle("is-locked", !!locked);
