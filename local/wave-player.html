@@ -156,6 +156,7 @@ input.small { font-size: 13px; font-weight: 600; }
       const r = await fetch(url, { redirect: "follow", signal: ctl.signal }); clearTimeout(t);
       const j = await r.json();
       if (!j.ok) throw new Error(j.message || "오류");
+      S.old = !("points" in j);                                      // 예전 버전 Apps Script (새 버전 배포 필요)
       S.ok = true;
       S.points = Number(j.points) || 0;
       S.meta = j;
@@ -175,7 +176,9 @@ input.small { font-size: 13px; font-weight: 600; }
     $("bar").style.width = (S.finishing ? 100 : pct) + "%";
     const m = S.meta || {};
     $("dot").classList.toggle("bad", !S.ok);
+    $("dot").classList.toggle("bad", !S.ok || !!S.old);
     $("meta").textContent = !S.ok ? "연결이 끊겼어요 · 다시 시도 중" :
+      S.old ? "Apps Script가 예전 버전이에요 · 새 Code.gs를 넣고 '새 버전'으로 배포해 주세요" :
       (m.locked ? "게임 스테이션 닫힘 · " : "") + "참여 " + (m.participants || 0) + "명 · 완료 " + (m.plays || 0) + "판 · 지금 접속 " + (m.online || 0) + "명";
   }
 
