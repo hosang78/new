@@ -5,6 +5,7 @@
   const cfg = window.APP_CONFIG || {};
   const DRAW_URL = /^https:\/\//.test(cfg.DRAW_API_URL || "") ? cfg.DRAW_API_URL : "";
   const GAME_URL = /^https:\/\//.test(cfg.GAME_API_URL || "") ? cfg.GAME_API_URL : "";
+  const ORCH_URL = /^https:\/\//.test(cfg.ORCH_API_URL || "") ? cfg.ORCH_API_URL : "";
   const store = window.API.store;
 
   const KINDS = {
@@ -46,6 +47,22 @@
         return !!j.locked;
       },
       clear: () => store.set("games-admin-token", null)
+    },
+    orchestra: {
+      label: "AI 오케스트라", confirmOpen: "응답을 비우고 시작할까요?", openLabel: "활성화 (새로 시작)",
+      token: () => ORCH_URL && store.get("orch-admin-token", null),
+      get: async () => {
+        const r = await fetch(ORCH_URL + "?action=status&_=" + Date.now(), { redirect: "follow" });
+        const j = await r.json(); if (!j.ok) throw new Error(j.message || "확인 실패"); return !!j.locked;
+      },
+      set: async v => {
+        const r = await fetch(ORCH_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow",
+          body: JSON.stringify({ action: "admin_lock", token: store.get("orch-admin-token", null), locked: !!v }) });
+        const j = await r.json();
+        if (!j.ok) { const e = new Error(j.message || "바꾸지 못했어요"); e.code = j.error; throw e; }
+        return !!j.locked;
+      },
+      clear: () => store.set("orch-admin-token", null)
     }
   };
 
@@ -57,7 +74,7 @@
     if (!k.token()) {
       // 다른 메뉴로는 관리자 로그인이 돼 있는데 이 메뉴만 로그인 정보가 없을 때
       const anyAdmin = Object.keys(KINDS).some(n => KINDS[n].token());
-      const configured = box.dataset.adminbar === "roleplay" ? window.API.isConnected() : box.dataset.adminbar === "draw" ? !!DRAW_URL : !!GAME_URL;
+      const configured = { roleplay: window.API.isConnected(), draw: !!DRAW_URL, games: !!GAME_URL, orchestra: !!ORCH_URL }[box.dataset.adminbar];
       if (!anyAdmin || !configured) { box.hidden = true; return; }
       box.hidden = false; box.className = "adminbar is-locked"; box.replaceChildren();
       const a = el("a", "ab-btn", "로그인"); a.href = "admin.html#relogin";
@@ -76,7 +93,7 @@
     const paint = () => {
       box.classList.toggle("is-locked", !!locked);
       txt.textContent = locked ? "비활성 (닫힘)" : "활성 (참여 중)";
-      btn.textContent = locked ? (k.confirmOpen ? "활성화 (0점부터)" : "활성화") : "비활성화";
+      btn.textContent = locked ? (k.openLabel || (k.confirmOpen ? "활성화 (0점부터)" : "활성화")) : "비활성화";
       btn.disabled = false; armed = false;
     };
     let armed = false;

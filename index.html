@@ -8,7 +8,7 @@
 <meta name="description" content="신입직원 교육 메뉴 — AI 상황극">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/style.css?v=20261129c">
+<link rel="stylesheet" href="css/style.css?v=20261129d">
 </head>
 <body>
 <header class="home-header">
@@ -37,12 +37,12 @@
   <span class="chip" id="anon-code">익명 참여</span>
 </footer>
 
-<script src="js/config.js?v=20261129c"></script>
-<script src="js/scenarios.js?v=20261129c"></script>
-<script src="js/api.js?v=20261129c"></script>
+<script src="js/config.js?v=20261129d"></script>
+<script src="js/scenarios.js?v=20261129d"></script>
+<script src="js/api.js?v=20261129d"></script>
 <script>
 (function () {
-  const MANAGED = { roleplay: 1, draw: 1, games: 1 };   // 관리자가 활성/비활성을 조절하는 메뉴
+  const MANAGED = { roleplay: 1, draw: 1, games: 1, orchestra: 1 };   // 관리자가 활성/비활성을 조절하는 메뉴
   const menus = (window.APP_CONFIG.MENUS || []);
   const grid = document.getElementById('menu-grid');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -58,6 +58,10 @@
     if (m.art === 'games') {
       return '<div class="menu-art games-art"><span class="tag">' + esc(m.badge) + '</span>' +
         ['g1', 'g4', 'g7', 'g8'].map(g => '<img src="assets/games/' + g + '.webp" alt="" loading="lazy">').join('') + '</div>';
+    }
+    if (m.art === 'orchestra') {
+      return '<div class="menu-art orch-art"><span class="tag">' + esc(m.badge) + '</span>' +
+        '<img src="assets/orchestra/hero.webp" alt="" loading="lazy"><b>우리라는<br>노래.</b><img class="eq" src="assets/orchestra/eq.gif" alt="" loading="lazy"></div>';
     }
     if (m.art === 'sea') {
       return '<div class="menu-art sea-art"><span class="tag">' + esc(m.badge) + '</span>' +
@@ -90,7 +94,8 @@
   /* 메뉴 활성/비활성: 진행자가 하나씩 연다 (각 메뉴의 잠금 값 사용) */
   const DRAW = /^https:\/\//.test(window.APP_CONFIG.DRAW_API_URL || '') ? window.APP_CONFIG.DRAW_API_URL : '';
   const GAME = /^https:\/\//.test(window.APP_CONFIG.GAME_API_URL || '') ? window.APP_CONFIG.GAME_API_URL : '';
-  const isAdmin = () => !!(API.admin.token() || API.store.get('draw-admin-token', null) || API.store.get('games-admin-token', null));
+  const ORCH = /^https:\/\//.test(window.APP_CONFIG.ORCH_API_URL || '') ? window.APP_CONFIG.ORCH_API_URL : '';
+  const isAdmin = () => !!(API.admin.token() || API.store.get('draw-admin-token', null) || API.store.get('games-admin-token', null) || API.store.get('orch-admin-token', null));
   const STATES = {};
   function applyStates() {
     let openNow = 0;
@@ -111,6 +116,8 @@
       .then(j => { if (j && j.ok && typeof j.locked === 'boolean') STATES.draw = j.locked; }).catch(() => {}));
     if (GAME) jobs.push(fetch(GAME + '?action=status&_=' + Date.now(), { redirect: 'follow' }).then(r => r.json())
       .then(j => { if (j && j.ok && typeof j.locked === 'boolean') STATES.games = j.locked; }).catch(() => {}));
+    if (ORCH) jobs.push(fetch(ORCH + '?action=status&_=' + Date.now(), { redirect: 'follow' }).then(r => r.json())
+      .then(j => { if (j && j.ok && typeof j.locked === 'boolean') STATES.orchestra = j.locked; }).catch(() => {}));
     await Promise.all(jobs);
     applyStates();
   }
@@ -129,6 +136,6 @@
   document.getElementById('anon-code').textContent = '익명 참여 · ' + API.participantId();
 })();
 </script>
-<script src="js/adminbar.js?v=20261129c"></script>
+<script src="js/adminbar.js?v=20261129d"></script>
 </body>
 </html>

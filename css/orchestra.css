@@ -1,0 +1,125 @@
+/* 수협 AI 오케스트라 — 참여 화면(휴대폰). 바다 위 레코드판 톤 */
+:root {
+  --sea: #0f6e5a; --sea-d: #0a4d40; --deep: #0c2f2a; --mint: #dff4ea; --mint-2: #c4ebda; --foam: #f4fbf7;
+  --sun: #ffd166; --sun-d: #e8b53f; --ink: #14322c; --ink-2: #3f5f57; --muted: #6c8780; --line: #d5e8df; --card: #ffffff;
+  --coral: #e2674d; --violet: #6a5bc2;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: linear-gradient(180deg, #e6f6ee 0, var(--foam) 340px); color: var(--ink);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-size: 16px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--sun-d); outline-offset: 3px; }
+.app { max-width: 560px; margin: 0 auto; padding-bottom: calc(96px + var(--safe-b)); }
+
+/* ---------- 머리 ---------- */
+.hero { position: relative; min-height: 286px; padding: calc(18px + var(--safe-t)) 20px 22px; overflow: hidden; isolation: isolate;
+  border-radius: 0 0 28px 28px; background: #cdeee2; box-shadow: 0 10px 30px #0c3a2f1f; }
+.hero > img.bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 70% 60%; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(100deg, #f1fbf5f5 0%, #eefaf3e6 42%, #eefaf366 64%, transparent 82%); }
+.back { position: absolute; top: calc(14px + var(--safe-t)); right: 14px; width: 40px; height: 40px; display: grid; place-items: center;
+  border-radius: 12px; background: #ffffffd9; color: var(--sea-d); border: 1px solid #ffffff; box-shadow: 0 2px 8px #0c3a2f22; }
+.back svg { width: 20px; height: 20px; }
+.kicker { display: inline-flex; align-items: center; gap: 7px; margin: 4px 0 8px; font-size: 12px; font-weight: 900; letter-spacing: .14em; color: var(--sea); }
+.kicker img { width: 46px; height: auto; }
+.hero h1 { margin: 0; font-size: clamp(38px, 11.5vw, 52px); line-height: 1.08; letter-spacing: -.07em; font-weight: 900; color: var(--deep); }
+.hero h1 em { font-style: normal; color: #18977a; }
+.hero p.lead { margin: 10px 0 0; max-width: 13.5em; text-shadow: 0 0 12px #f1fbf5; color: var(--ink-2); font-weight: 650; font-size: 15px; line-height: 1.6; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: #ffffffe0; font-size: 13px; font-weight: 800; color: var(--sea-d); box-shadow: 0 1px 4px #0c3a2f14; }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: #2fbf8f; box-shadow: 0 0 0 3px #2fbf8f33; }
+.pill.off i { background: var(--coral); box-shadow: 0 0 0 3px #e2674d33; }
+.pill b { font-variant-numeric: tabular-nums; }
+
+.closed { margin: 14px 16px 0; padding: 12px 14px; border-radius: 14px; background: #fdebe5; border: 1px solid #f1b9a8; color: #7a2e1d; font-weight: 800; font-size: 14.5px; }
+.closed.shake { animation: shake .4s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* ---------- 트랙(질문) ---------- */
+main { padding: 16px 14px 0; display: grid; gap: 12px; }
+.track { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px 16px 16px; box-shadow: 0 6px 20px #0c3a2f0d; scroll-margin-top: 12px; }
+.track.star { border: 2px solid var(--sea); box-shadow: 0 10px 28px #0f6e5a26; }
+.t-head { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; margin-bottom: 14px; }
+.t-no { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: var(--mint); color: var(--sea); font-weight: 900; font-size: 13px; letter-spacing: -.02em; line-height: 1; }
+.t-no small { display: block; font-size: 8.5px; letter-spacing: .1em; opacity: .75; margin-bottom: 2px; }
+.track.done .t-no { background: var(--sea); color: #fff; }
+.t-head h2 { margin: 1px 0 0; font-size: 18.5px; line-height: 1.32; letter-spacing: -.04em; font-weight: 850; }
+.t-head p { margin: 3px 0 0; font-size: 13.5px; color: var(--muted); }
+.tag { align-self: start; white-space: nowrap; font-size: 12px; font-weight: 850; padding: 4px 9px; border-radius: 999px; background: var(--mint); color: var(--sea); font-variant-numeric: tabular-nums; }
+.tag.opt { background: #f6f0dc; color: #7a5d16; }
+.tag.must { background: var(--sea); color: #fff; }
+
+.group + .group { margin-top: 12px; }
+.group h3 { margin: 0 0 7px; font-size: 12.5px; color: var(--ink-2); font-weight: 800; }
+.row { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { min-height: 42px; padding: 7px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--foam); font-weight: 700; font-size: 15px; color: var(--ink);
+  transition: background .15s, border-color .15s, transform .1s; }
+.chip:active { transform: scale(.96); }
+.chip[aria-pressed="true"] { background: var(--sea); border-color: var(--sea); color: #fff; box-shadow: 0 3px 10px #0f6e5a40; }
+.chip.nope { animation: shake .3s; }
+.genres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.genre { display: grid; gap: 1px; text-align: left; padding: 11px 12px; min-height: 66px; border-radius: 14px; border: 1px solid var(--line); background: var(--foam); }
+.genre b { font-size: 16px; letter-spacing: -.02em; }
+.genre small { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.genre[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: #fff; box-shadow: 0 4px 12px #0c2f2a40; }
+.genre[aria-pressed="true"] small { color: #b9dcd1; }
+.note { margin: 8px 0 0; font-size: 13px; color: var(--coral); font-weight: 700; min-height: 0; }
+.note:empty { display: none; }
+
+/* 나의 한마디 */
+.line-box { position: relative; }
+.line-box input { width: 100%; height: 56px; padding: 0 64px 0 16px; border-radius: 16px; border: 2px solid var(--mint-2); background: var(--foam);
+  font-size: 19px; font-weight: 750; letter-spacing: -.02em; color: var(--deep); }
+.line-box input::placeholder { color: #9db5ad; font-weight: 600; }
+.line-box input:focus { outline: none; border-color: var(--sea); background: #fff; }
+.line-box input[aria-invalid="true"] { border-color: var(--coral); }
+.line-box output { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 850; color: var(--muted); font-variant-numeric: tabular-nums; }
+.line-box output.over { color: var(--coral); }
+.line-rule { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; font-size: 12.5px; color: var(--muted); }
+.lyric { margin-top: 12px; padding: 14px 14px 14px 64px; position: relative; min-height: 74px; border-radius: 16px; color: #e9fff6;
+  background: radial-gradient(circle at 100% 0, #1f8a71 0, transparent 60%), var(--deep); }
+.lyric img { position: absolute; left: 8px; top: 50%; width: 50px; height: auto; transform: translateY(-50%); }
+.lyric span { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; color: #8fd9bf; }
+.lyric q { display: block; margin-top: 3px; font-size: 18px; font-weight: 800; letter-spacing: -.03em; quotes: "“" "”"; }
+.lyric q.empty { color: #8fb3a7; font-weight: 650; font-size: 15px; }
+.ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ideas button { border: 1px dashed #a9cfc1; background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 700; color: var(--sea-d); }
+.help { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.help b { color: var(--sea); }
+
+/* ---------- 아래 보내기 띠 ---------- */
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 14px calc(10px + var(--safe-b));
+  background: linear-gradient(180deg, #f4fbf700 0, #f4fbf7 28%); }
+.dock-in { max-width: 532px; margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.steps { display: flex; gap: 5px; padding: 0 4px; }
+.steps i { width: 9px; height: 9px; border-radius: 50%; background: #c5ddd4; transition: background .2s, transform .2s; }
+.steps i.on { background: var(--sea); transform: scale(1.15); }
+.send { height: 54px; border: 0; border-radius: 16px; background: var(--sea); color: #fff; font-weight: 850; font-size: 17px; letter-spacing: -.02em;
+  box-shadow: 0 6px 18px #0f6e5a55; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.send:disabled { background: #9cbdb3; box-shadow: none; cursor: default; }
+.send.wait { cursor: progress; }
+.dock .msg { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 13px; font-weight: 750; color: var(--coral); }
+.dock .msg:empty { display: none; }
+
+/* ---------- 보낸 뒤 ---------- */
+.done { margin: 16px 14px 0; padding: 22px 18px 20px; border-radius: 24px; background: var(--card); border: 1px solid var(--line); text-align: center; box-shadow: 0 10px 30px #0c3a2f14; }
+.done > img { width: 150px; height: auto; margin: 0 auto 4px; display: block; }
+.done h2 { margin: 0; font-size: 24px; letter-spacing: -.05em; font-weight: 900; color: var(--deep); }
+.done .sub { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; }
+.done .lyric { text-align: left; margin-top: 16px; }
+.picked { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 16px 0 0; padding: 14px; text-align: left; border-radius: 14px; background: var(--foam); font-size: 14.5px; }
+.picked dt { color: var(--sea); font-weight: 850; }
+.picked dd { margin: 0; font-weight: 650; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.btn { height: 50px; border-radius: 14px; border: 1px solid var(--line); background: var(--foam); color: var(--sea-d); font-weight: 850; display: grid; place-items: center; text-decoration: none; }
+.btn.primary { background: var(--sea); border-color: var(--sea); color: #fff; }
+.demo { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
+.foot { text-align: center; color: var(--muted); font-size: 12.5px; margin: 18px 0 0; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

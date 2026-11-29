@@ -345,3 +345,10 @@ a.menu-card:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink);
 .menu-art.games-art { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; background: var(--ink); }
 .menu-art.games-art img { width: 100%; height: 100%; object-fit: cover; }
 .adminbar a.ab-btn { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* 메인 카드: 수협 AI 오케스트라 */
+.menu-art.orch-art { background: #cdeee2; }
+.menu-art.orch-art > img:not(.eq) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 75% 55%; }
+.menu-art.orch-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, #effaf3e6 0, #effaf3a0 38%, transparent 62%); z-index: 1; }
+.menu-art.orch-art b { position: absolute; left: 14px; bottom: 14px; z-index: 2; font-size: clamp(22px, 5.4vw, 30px); line-height: 1.08; letter-spacing: -.06em; font-weight: 900; color: #0c2f2a; }
+.menu-art.orch-art .eq { position: absolute; left: 14px; top: 44px; z-index: 2; width: 64px; height: auto; }

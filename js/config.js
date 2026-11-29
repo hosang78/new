@@ -15,6 +15,9 @@ window.APP_CONFIG = {
   // 신입직원 게임 스테이션 점수 기록용 Apps Script 웹 앱 주소 (비우면 데모 모드)
   GAME_API_URL: 'https://script.google.com/macros/s/AKfycbxszleY3CFEfWJp_ohUlFr5H0JZV3yYbOLHteZyHTP-n_4kXgQG0CXjvS8qJhaBnmYd/exec',
 
+  // 수협 AI 오케스트라 응답 저장용 Apps Script 웹 앱 주소 (비우면 데모/샘플 모드)
+  ORCH_API_URL: '',
+
   DRAW_API_URL: 'https://script.google.com/macros/s/AKfycbzliHfTOk9uUoLYARKzr_-iu8m8xVaxi450AlpQeluIxeFDh4fq85ThcHdgJ5KO0hgnoA/exec',
 
   // 답변 제출 후 AI 반응(시트의 AI반응/AI대사 칸)을 확인하는 주기
@@ -48,6 +51,15 @@ window.APP_CONFIG = {
       desc: '퇴근 전 미니게임 8종! 끝까지 하면 +1점, 성공하면 +2점. 할 때마다 점수가 쌓여요.',
       href: 'games.html',
       art: 'games'
+    },
+    {
+      id: 'orchestra',
+      status: 'open',
+      badge: 'AI 오케스트라',
+      title: '수협 AI 오케스트라',
+      desc: '단어·장르·분위기와 나의 한마디를 골라 동기들의 입사 기념곡을 함께 만들어요. 내 한마디가 가사에 그대로 들어가요.',
+      href: 'orchestra.html',
+      art: 'orchestra'
     }
   ]
 };

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e6f6ee">
+<title>수협 AI 오케스트라 · 우리라는 노래</title>
+<meta name="description" content="단어·장르·분위기와 나의 한마디를 골라 신입 동기들의 입사 기념곡을 함께 만들어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/orchestra.css?v=20261129d">
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <img class="bg" src="assets/orchestra/hero.webp" alt="" fetchpriority="high">
+    <a class="back" href="index.html" aria-label="메인으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <p class="kicker"><img src="assets/orchestra/eq.gif" alt="">수협 AI 오케스트라</p>
+    <h1>우리라는<br>노래<em>.</em></h1>
+    <p class="lead">내가 고른 단어, 나의 한마디가 동기들의 입사 기념곡 가사가 돼요.</p>
+    <div class="chips"><span class="pill" id="state"><i></i><span>확인 중</span></span><span class="pill">지금까지 <b id="count">0</b>명 참여</span></div>
+  </header>
+  <p class="closed" id="closed" hidden>아직 열리지 않았어요. 진행자가 열면 보낼 수 있어요. (미리 골라 두어도 돼요)</p>
+
+  <form id="form" novalidate>
+    <main>
+      <section class="track" id="t-words" aria-labelledby="h-words">
+        <div class="t-head"><span class="t-no"><small>TRACK</small>01</span>
+          <div><h2 id="h-words">노래에 담고 싶은 단어</h2><p>가사에 들어가면 좋을 단어 3개</p></div>
+          <output class="tag" id="wordCount">0/3</output></div>
+        <div id="words"></div>
+        <p class="note" id="n-words" aria-live="polite"></p>
+      </section>
+
+      <section class="track" id="t-genre" aria-labelledby="h-genre">
+        <div class="t-head"><span class="t-no"><small>TRACK</small>02</span>
+          <div><h2 id="h-genre">어떤 음악으로 만들까요?</h2><p>듣고 싶은 장르 하나</p></div><span class="tag">1개</span></div>
+        <div class="genres" id="genres" role="group" aria-labelledby="h-genre"></div>
+        <p class="note" id="n-genre" aria-live="polite"></p>
+      </section>
+
+      <section class="track" id="t-mood" aria-labelledby="h-mood">
+        <div class="t-head"><span class="t-no"><small>TRACK</small>03</span>
+          <div><h2 id="h-mood">어떤 마음이 전해졌으면 하나요?</h2><p>노래의 분위기 하나</p></div><span class="tag">1개</span></div>
+        <div class="row" id="moods" role="group" aria-labelledby="h-mood"></div>
+        <p class="note" id="n-mood" aria-live="polite"></p>
+      </section>
+
+      <section class="track star" id="t-line" aria-labelledby="h-line">
+        <div class="t-head"><span class="t-no"><small>TRACK</small>04</span>
+          <div><h2 id="h-line"><label for="line">가사에 들어갈 나의 한마디</label></h2><p>첫날의 마음, 동기에게 건네고 싶은 말</p></div><span class="tag must">필수</span></div>
+        <div class="line-box">
+          <input id="line" type="text" autocomplete="off" enterkeyhint="done" placeholder="처음이라 서툴러도 괜찮아" aria-describedby="lineRule">
+          <output id="lineCount">0/16</output>
+        </div>
+        <div class="line-rule" id="lineRule"><span>6~16자 · 노래 한 줄 길이예요</span><span>고운 말로 ♪</span></div>
+        <div class="lyric" aria-live="polite"><img src="assets/orchestra/disc.png" alt=""><span>가사 미리보기</span><q id="preview" class="empty">한마디를 적으면 여기에 가사처럼 보여요</q></div>
+        <div class="ideas" id="ideas" aria-label="예시 넣기"></div>
+        <p class="help">적은 말은 <b>한 글자도 바꾸지 않고</b> 그대로 가사에 들어가요. 참여 인원이 많으면 동기의 한마디와 이어서 한 줄로 불러요.</p>
+        <p class="note" id="n-line" aria-live="polite"></p>
+      </section>
+
+      <section class="track" id="t-inst" aria-labelledby="h-inst">
+        <div class="t-head"><span class="t-no"><small>TRACK</small>05</span>
+          <div><h2 id="h-inst">듣고 싶은 악기가 있나요?</h2><p>골라도 되고 건너뛰어도 돼요</p></div><span class="tag opt">선택</span></div>
+        <div class="row" id="insts" role="group" aria-labelledby="h-inst"></div>
+      </section>
+      <p class="foot">익명 참여 · <span id="me">R-······</span> · 다시 보내면 내 응답이 바뀌어요</p>
+    </main>
+
+    <div class="dock">
+      <div class="dock-in">
+        <div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <button class="send" id="send" type="submit">노래에 보내기 ♪</button>
+        <p class="msg" id="msg" role="status"></p>
+      </div>
+    </div>
+  </form>
+
+  <section class="done" id="done" hidden tabindex="-1" aria-labelledby="h-done">
+    <img src="assets/orchestra/disc.gif" alt="">
+    <h2 id="h-done">내 한마디가 노래에 들어가요!</h2>
+    <p class="sub" id="doneSub">진행자 화면의 가사지에 바로 올라갔어요.</p>
+    <div class="lyric"><img src="assets/orchestra/disc.png" alt=""><span>나의 가사</span><q id="myLine"></q></div>
+    <dl class="picked" id="picked"></dl>
+    <div class="actions"><button class="btn" type="button" id="edit">내 선택 수정</button><a class="btn primary" href="index.html">메인으로</a></div>
+    <p class="demo" id="demo" hidden>데모 모드예요. 시트가 연결되지 않아 이 휴대폰에만 저장돼요.</p>
+  </section>
+</div>
+
+<script src="js/config.js?v=20261129d"></script>
+<script src="js/api.js?v=20261129d"></script>
+<script src="js/orchestra-data.js?v=20261129d"></script>
+<script src="js/orchestra.js?v=20261129d"></script>
+</body>
+</html>
