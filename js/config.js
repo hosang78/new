@@ -16,7 +16,7 @@ window.APP_CONFIG = {
   GAME_API_URL: 'https://script.google.com/macros/s/AKfycbxszleY3CFEfWJp_ohUlFr5H0JZV3yYbOLHteZyHTP-n_4kXgQG0CXjvS8qJhaBnmYd/exec',
 
   // 수협 AI 오케스트라 응답 저장용 Apps Script 웹 앱 주소 (비우면 데모/샘플 모드)
-  ORCH_API_URL: '',
+  ORCH_API_URL: 'https://script.google.com/macros/s/AKfycbxQV7ZhWmM5GgsnsKHGvoN_o5oFcf4HTXO2S-LkhWtAkPj7kziWMxN-LeYTaefvfkK6Ag/exec',
 
   DRAW_API_URL: 'https://script.google.com/macros/s/AKfycbzliHfTOk9uUoLYARKzr_-iu8m8xVaxi450AlpQeluIxeFDh4fq85ThcHdgJ5KO0hgnoA/exec',
 
