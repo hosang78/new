@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>첫 파도 · 점수로 그리는 영상</title>
+<style>
+/* 진행자 PC용: 검은 무대 위 16:9 영상, 아래 얇은 진행 띠, 동료 메시지가 아래에서 떠오름 */
+:root { --ink: #0f1a2e; --paper: #fbf5ea; --sun: #ffd166; --sea: #1f6fb2; --sky: #5ab4e5; --tangerine: #f08a4b; --ok: #5bd18b; --bad: #f0784b;
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: var(--font); overflow: hidden; }
+.stage { position: fixed; inset: 0; display: grid; place-items: center; background: #000; }
+video { width: 100vw; height: 100vh; object-fit: contain; pointer-events: none; background: #000; }
+/* 진행 띠 */
+.hud { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 24px 14px; z-index: 5; pointer-events: none;
+  background: linear-gradient(transparent, #000a 70%); transition: opacity .4s; }
+.hud.hide { opacity: 0; }
+.hud .row { display: flex; align-items: baseline; gap: 18px; margin-bottom: 8px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #000c; }
+.hud .total { font-size: 30px; font-weight: 900; letter-spacing: -.02em; }
+.hud .total small { font-size: 18px; font-weight: 700; opacity: .8; }
+.hud .pct { font-size: 22px; font-weight: 900; color: var(--sun); }
+.hud .meta { margin-left: auto; font-size: 15px; opacity: .85; }
+.hud .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
+.hud .dot.bad { background: var(--bad); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+.bar { height: 10px; border-radius: 999px; background: #ffffff26; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--sky), var(--sea) 60%, var(--sun)); transition: width .8s ease; }
+/* 동료 메시지 */
+.msgs { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.bubble { position: absolute; bottom: 90px; max-width: 34vw; padding: 12px 18px 12px; border-radius: 22px 22px 22px 6px;
+  background: #fffdf7f2; color: var(--ink); box-shadow: 0 10px 30px #0007; border: 3px solid var(--ink);
+  font-size: clamp(18px, 1.7vw, 30px); font-weight: 800; line-height: 1.3; word-break: keep-all;
+  animation: floatUp 9s cubic-bezier(.25, .7, .3, 1) forwards; }
+.bubble small { display: block; font-size: .5em; font-weight: 700; color: #4a5872; margin-top: 4px; }
+@keyframes floatUp {
+  0% { transform: translateY(60px) scale(.7); opacity: 0; }
+  10% { transform: translateY(0) scale(1.04); opacity: 1; }
+  16% { transform: translateY(-4vh) scale(1); }
+  80% { opacity: 1; }
+  100% { transform: translateY(-62vh) scale(.96); opacity: 0; }
+}
+/* 조작 버튼 (마우스를 움직이면 보임) */
+.dock { position: fixed; top: 16px; right: 16px; z-index: 6; display: flex; gap: 8px; transition: opacity .4s; }
+.dock.hide { opacity: 0; pointer-events: none; }
+.dock button, .btn { font: 800 15px var(--font); padding: 10px 16px; border-radius: 12px; border: 2px solid #fff6; background: #0f1a2ecc; color: #fff; cursor: pointer; }
+.dock button:hover { background: #24365acc; }
+.dock .finish { background: var(--tangerine); border-color: #fff; }
+.dock .finish[disabled] { background: #555; cursor: default; }
+/* 설정 화면 */
+.setup { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: radial-gradient(circle at 30% 20%, #24365a, #0b1222 70%); }
+.card { width: min(560px, 92vw); padding: 28px; border-radius: 22px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink), 0 30px 80px #0008; }
+.card h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -.03em; }
+.card p { margin: 0 0 18px; color: #4a5872; font-size: 14px; line-height: 1.5; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+label { display: grid; gap: 6px; font-size: 13px; font-weight: 800; color: #4a5872; }
+input { font: 700 20px var(--font); padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; color: var(--ink); background: #fff; width: 100%; min-width: 0; }
+input.small { font-size: 13px; font-weight: 600; }
+.goal { margin: 14px 0; padding: 12px 14px; border-radius: 14px; background: #fff3d1; border: 2px dashed #c9a23a; font-weight: 800; font-variant-numeric: tabular-nums; }
+.goal b { font-size: 24px; }
+.file { margin: 12px 0 0; font-size: 13px; color: #4a5872; }
+.file.err { color: #b3402a; font-weight: 800; }
+.start { width: 100%; margin-top: 16px; font: 900 18px var(--font); padding: 14px; border-radius: 14px; border: 2px solid var(--ink); background: var(--sea); color: #fff; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.start[disabled] { background: #9aa9bd; cursor: default; }
+.keys { margin-top: 12px; font-size: 12px; color: #7a8396; }
+.done-badge { position: fixed; top: 18px; left: 22px; z-index: 6; font-weight: 900; color: var(--sun); text-shadow: 0 2px 6px #000; font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="stage"><video id="v" playsinline preload="auto" disablepictureinpicture></video></div>
+<div class="msgs" id="msgs" aria-live="polite"></div>
+<div class="hud" id="hud">
+  <div class="row">
+    <span class="total"><span id="total">0</span> <small>/ <span id="goal">0</span>점</small></span>
+    <span class="pct" id="pct">0%</span>
+    <span class="meta"><span class="dot" id="dot"></span><span id="meta">연결 중…</span></span>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+</div>
+<div class="done-badge" id="doneBadge" hidden>완료 처리됨 · 끝까지 재생 중</div>
+<div class="dock hide" id="dock">
+  <button type="button" id="setBtn" title="설정 (S)">설정</button>
+  <button type="button" id="restartBtn" title="처음부터 (R)">처음부터</button>
+  <button type="button" id="fsBtn" title="전체화면 (F)">전체화면</button>
+  <button type="button" class="finish" id="finishBtn" title="완료 처리 (Enter)">완료 처리</button>
+</div>
+
+<div class="setup" id="setup">
+  <form class="card" id="form">
+    <h1>점수로 그리는 영상</h1>
+    <p>신입직원 게임 스테이션의 <b>총점</b>을 2.5초마다 구글 시트에서 읽어, 목표 점수에 다가갈수록 영상이 이어서 그려집니다. 100%가 되면 끝까지 재생돼요.</p>
+    <div class="grid2">
+      <label>인원수(명)<input id="people" type="number" min="1" step="1" value="30" required></label>
+      <label>1인 목표점수(점)<input id="perScore" type="number" min="1" step="1" value="10" required></label>
+    </div>
+    <div class="goal">영상 끝(100%) = <b id="goalPreview">300</b>점 <span style="font-weight:600;color:#7a8396">(인원수 × 1인 목표점수)</span></div>
+    <label>게임 스테이션 주소 (Apps Script 웹 앱)<input class="small" id="api" type="url" required
+      value="https://script.google.com/macros/s/AKfycbxszleY3CFEfWJp_ohUlFr5H0JZV3yYbOLHteZyHTP-n_4kXgQG0CXjvS8qJhaBnmYd/exec"></label>
+    <p class="file" id="fileMsg">영상: 같은 폴더의 <b>first-wave.mp4</b>를 불러오는 중…</p>
+    <label id="pickWrap" hidden>영상 파일 직접 고르기<input id="pick" type="file" accept="video/*" class="small"></label>
+    <button class="start" id="startBtn" type="submit" disabled>시작</button>
+    <p class="keys">조작: Enter 완료 처리 · F 전체화면 · H 점수 띠 숨기기 · M 소리 · R 처음부터 · S 설정</p>
+  </form>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const v = $("v");
+  const POLL_MS = 2500, MSG_EVERY_MS = 2600;
+  const S = { people: 30, per: 10, api: "", points: 0, since: null, finishing: false, running: false, queue: [], ok: true };
+
+  // 입력값은 굳이 저장할 필요가 없지만, 다시 열 때 편하도록 이 PC에만 기억 (실패해도 무시)
+  try { const saved = JSON.parse(localStorage.getItem("wave-player") || "null"); if (saved) { $("people").value = saved.people; $("perScore").value = saved.per; if (saved.api) $("api").value = saved.api; } } catch (e) {}
+  const goal = () => Math.max(1, Math.round(Number($("people").value) || 0) * Math.round(Number($("perScore").value) || 0));
+  const showGoal = () => { $("goalPreview").textContent = goal().toLocaleString("ko-KR"); };
+  ["people", "perScore"].forEach(id => $(id).addEventListener("input", showGoal)); showGoal();
+
+  /* ---------- 영상 불러오기 ---------- */
+  let videoReady = false;
+  function ready(msg) { videoReady = true; $("fileMsg").className = "file"; $("fileMsg").innerHTML = msg; $("startBtn").disabled = false; }
+  v.addEventListener("loadedmetadata", () => ready("영상 준비 완료 · 길이 " + Math.round(v.duration) + "초"));
+  v.addEventListener("error", () => {
+    if (videoReady) return;
+    $("fileMsg").className = "file err";
+    $("fileMsg").textContent = "같은 폴더에서 first-wave.mp4를 찾지 못했어요. 아래에서 영상 파일을 골라 주세요.";
+    $("pickWrap").hidden = false;
+  });
+  $("pick").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    videoReady = false; v.src = URL.createObjectURL(f); v.load();
+  });
+  v.src = "first-wave.mp4";
+  v.load();
+
+  /* ---------- 시작 ---------- */
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    if (!videoReady) return;
+    S.people = Math.round(Number($("people").value)); S.per = Math.round(Number($("perScore").value)); S.api = $("api").value.trim();
+    try { localStorage.setItem("wave-player", JSON.stringify({ people: S.people, per: S.per, api: S.api })); } catch (err) {}
+    $("goal").textContent = goal().toLocaleString("ko-KR");
+    $("setup").hidden = true;
+    if (!S.running) { S.running = true; poll(); setInterval(poll, POLL_MS); setInterval(nextMessage, MSG_EVERY_MS); requestAnimationFrame(drive); }
+    paint();
+    v.play().then(() => { if (target() <= v.currentTime + 0.05) v.pause(); }).catch(() => {});
+  });
+
+  /* ---------- 구글 시트에서 총점·메시지 읽기 ---------- */
+  async function poll() {
+    try {
+      const url = S.api + "?action=board&since=" + (S.since == null ? 0 : S.since) + "&_=" + Date.now();
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch(url, { redirect: "follow", signal: ctl.signal }); clearTimeout(t);
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.message || "오류");
+      S.ok = true;
+      S.points = Number(j.points) || 0;
+      S.meta = j;
+      if (S.since == null) S.since = j.lastMessageId || 0;          // 처음 켤 때는 이전 메시지를 건너뜀
+      else {
+        if ((j.lastMessageId || 0) < S.since) S.since = 0;           // 관리자가 0부터 다시 시작한 경우
+        (j.messages || []).forEach(m => { if (m.id > S.since) { S.queue.push(m); S.since = m.id; } });
+        if (S.queue.length > 40) S.queue = S.queue.slice(-40);
+      }
+    } catch (e) { S.ok = false; }
+    paint();
+  }
+  function paint() {
+    const g = goal(), pct = Math.min(100, Math.floor(S.points / g * 100));
+    $("total").textContent = S.points.toLocaleString("ko-KR");
+    $("pct").textContent = (S.finishing ? 100 : pct) + "%";
+    $("bar").style.width = (S.finishing ? 100 : pct) + "%";
+    const m = S.meta || {};
+    $("dot").classList.toggle("bad", !S.ok);
+    $("meta").textContent = !S.ok ? "연결이 끊겼어요 · 다시 시도 중" :
+      (m.locked ? "게임 스테이션 닫힘 · " : "") + "참여 " + (m.participants || 0) + "명 · 완료 " + (m.plays || 0) + "판 · 지금 접속 " + (m.online || 0) + "명";
+  }
+
+  /* ---------- 점수만큼 영상 진행 (뒤로 가지 않음) ---------- */
+  function target() {
+    const d = v.duration || 0;
+    if (S.finishing) return d;
+    const r = Math.min(1, S.points / goal());
+    return r >= 1 ? d : r * d;
+  }
+  function drive() {
+    if (S.running && v.duration) {
+      const t = target();
+      if (v.currentTime < t - 0.05) { if (v.paused && !v.ended) v.play().catch(() => {}); }
+      else if (!v.paused && t < v.duration - 0.05) v.pause();
+    }
+    requestAnimationFrame(drive);
+  }
+  v.addEventListener("ended", () => { $("doneBadge").textContent = "완료!"; });
+
+  /* ---------- 동료 메시지: 2.6초마다 하나씩 떠오름 ---------- */
+  let lane = 0;
+  function nextMessage() {
+    const m = S.queue.shift(); if (!m) return;
+    const b = document.createElement("div");
+    b.className = "bubble";
+    b.textContent = m.text;
+    if (m.game) { const s = document.createElement("small"); s.textContent = m.game; b.appendChild(s); }
+    const lanes = [6, 30, 54, 74];                                  // 화면 가로 위치(%)를 돌아가며
+    b.style.left = (lanes[lane++ % lanes.length] + Math.random() * 4) + "vw";
+    $("msgs").appendChild(b);
+    setTimeout(() => b.remove(), 9500);
+  }
+
+  /* ---------- 조작 ---------- */
+  function finish() {
+    if (S.finishing) return;
+    S.finishing = true; $("finishBtn").disabled = true; $("finishBtn").textContent = "완료 처리됨";
+    $("doneBadge").hidden = false; paint();
+    v.play().catch(() => {});
+  }
+  function restart() { S.finishing = false; $("finishBtn").disabled = false; $("finishBtn").textContent = "완료 처리"; $("doneBadge").hidden = true; $("doneBadge").textContent = "완료 처리됨 · 끝까지 재생 중"; v.currentTime = 0; paint(); }
+  function fullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+  $("finishBtn").onclick = finish;
+  $("restartBtn").onclick = restart;
+  $("fsBtn").onclick = fullscreen;
+  $("setBtn").onclick = () => { $("setup").hidden = false; $("startBtn").textContent = "적용"; };
+  document.addEventListener("keydown", e => {
+    if (!$("setup").hidden) return;
+    const k = e.key.toLowerCase();
+    if (e.key === "Enter") finish();
+    else if (k === "f") fullscreen();
+    else if (k === "h") $("hud").classList.toggle("hide");
+    else if (k === "m") v.muted = !v.muted;
+    else if (k === "r") restart();
+    else if (k === "s") $("setBtn").click();
+  });
+  let hideT = null;
+  document.addEventListener("mousemove", () => {
+    $("dock").classList.remove("hide"); document.body.style.cursor = "";
+    clearTimeout(hideT); hideT = setTimeout(() => { $("dock").classList.add("hide"); if ($("setup").hidden) document.body.style.cursor = "none"; }, 2500);
+  });
+  v.addEventListener("contextmenu", e => e.preventDefault());
+})();
+</script>
+</body>
+</html>

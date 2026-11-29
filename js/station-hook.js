@@ -24,13 +24,14 @@
   function savePending(list) { store.set(PENDING, list.slice(-40)); }
   async function flush() {
     const list = pending(); if (!list.length) return null;
-    const left = []; let last = null;
+    const left = []; let last = null; const refused = [];
     for (const p of list) {
       try { last = await post(p); }
-      catch (e) { if (e.code !== "locked" && e.code !== "bad") left.push(p); }
+      catch (e) { if (e.code === "locked" || e.code === "bad") refused.push(p.playId); else left.push(p); }
     }
     savePending(left);
     if (last && typeof last.score === "number") store.set("game-score", last.score);
+    flush.refused = refused;
     return last;
   }
 
@@ -68,9 +69,52 @@
     toastEl.replaceChildren();
     const span = document.createElement("span"); span.textContent = text; toastEl.appendChild(span);
     if (opts.home) toastEl.appendChild(homeLink("스테이션으로", "flex:none;padding:7px 12px;border-radius:999px;background:#ffd166;color:#1d2b45;text-decoration:none;font-weight:900;white-space:nowrap"));
-    toastEl.style.display = "flex"; chip(false);
+    toastEl.style.top = opts.top ? "calc(12px + env(safe-area-inset-top,0px))" : "auto";
+    toastEl.style.bottom = opts.top ? "auto" : "calc(14px + env(safe-area-inset-bottom,0px))";
+    toastEl.style.display = "flex"; if (!opts.top) chip(false);
     clearTimeout(toastT);
     toastT = setTimeout(() => { hideToast(); if (opts.thenChip) chip(true); }, opts.ms || 3000);
+  }
+
+  /* ---------- 동료에게 한마디 (선택) ---------- */
+  let msgEl = null;
+  function askMessage(playId) {
+    if (!msgEl) {
+      msgEl = document.createElement("form");
+      msgEl.setAttribute("aria-label", "동료에게 한마디");
+      msgEl.style.cssText = "position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;max-width:460px;margin:0 auto;" +
+        "padding:12px;border-radius:18px;background:#fffdf7;color:#1d2b45;border:2px solid #1d2b45;box-shadow:0 8px 24px #0007;font:700 14px/1.35 " + FONT;
+      msgEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">' +
+        '<b style="font-size:15px">동료에게 한마디 <small style="font-weight:700;color:#7a8396">(선택)</small></b><span data-r style="font-size:12px;color:#2f8a5b"></span></div>' +
+        '<div style="display:flex;gap:6px"><input data-in maxlength="20" placeholder="예: 다 같이 칼퇴해요!" autocomplete="off" enterkeyhint="send" ' +
+        'style="flex:1;min-width:0;padding:10px 12px;border:2px solid #1d2b45;border-radius:12px;font:600 16px ' + FONT + ';color:#1d2b45;background:#fff">' +
+        '<button data-send type="submit" style="flex:none;padding:0 14px;border:2px solid #1d2b45;border-radius:12px;background:#1f6fb2;color:#fff;font:900 14px ' + FONT + '">보내기</button></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span data-c style="font-size:12px;color:#7a8396">0/20</span>' +
+        '<button data-skip type="button" style="border:0;background:none;color:#4a5872;font:800 13px ' + FONT + ';text-decoration:underline;padding:4px">건너뛰기</button></div>';
+      ["keydown", "keyup", "keypress", "touchstart", "pointerdown", "mousedown", "touchmove"].forEach(t => msgEl.addEventListener(t, e => e.stopPropagation()));
+      document.body.appendChild(msgEl);
+      const inp = msgEl.querySelector("[data-in]");
+      inp.addEventListener("input", () => { msgEl.querySelector("[data-c]").textContent = inp.value.length + "/20"; });
+      msgEl.querySelector("[data-skip]").addEventListener("click", () => { msgEl.style.display = "none"; chip(true); });
+    }
+    const inp = msgEl.querySelector("[data-in]"), send = msgEl.querySelector("[data-send]");
+    inp.value = ""; msgEl.querySelector("[data-c]").textContent = "0/20"; send.disabled = false; send.textContent = "보내기";
+    msgEl.onsubmit = async e => {
+      e.preventDefault();
+      const text = inp.value.trim();
+      if (!text) { inp.focus(); return; }
+      send.disabled = true; send.textContent = "…";
+      try {
+        if (URL) await post({ action: "message", deviceId, gameId, playId, text });
+        msgEl.style.display = "none"; hideToast();
+        toast("메시지를 보냈어요! 큰 화면에 곧 올라가요.", { home: true, thenChip: true, ms: 3500 });
+      } catch (err) {
+        send.disabled = false; send.textContent = "다시";
+        msgEl.querySelector("[data-r]").textContent = "보내지 못했어요";
+      }
+    };
+    msgEl.querySelector("[data-r]").textContent = "";
+    msgEl.style.display = "block"; chip(false);
   }
 
   /* ---------- 점수 보고 ---------- */
@@ -83,15 +127,21 @@
     const play = { action: "play", deviceId, gameId, won: !!won, playId: deviceId + "-" + gameId + "-" + now.toString(36) + Math.random().toString(36).slice(2, 6) };
     if (!URL) {
       store.set("game-score", (store.get("game-score", 0) || 0) + pts);
-      toast((won ? "성공! " : "완료! ") + "+" + pts + "점 (데모 모드 · 내 점수 " + store.get("game-score", 0) + "점)", { home: true, thenChip: true, ms: 5000 });
+      toast((won ? "성공! " : "완료! ") + "+" + pts + "점 (데모 모드 · 내 점수 " + store.get("game-score", 0) + "점)", { ms: 4000, top: true });
+      askMessage(play.playId);
       return;
     }
     savePending(pending().concat([play]));
-    toast((won ? "성공! " : "완료! ") + "+" + pts + "점 기록 중…", { home: true, thenChip: true, ms: 5000 });
+    toast((won ? "성공! " : "완료! ") + "+" + pts + "점 기록 중…", { ms: 4000, top: true });
     flush().then(last => {
+      if ((flush.refused || []).indexOf(play.playId) >= 0) {
+        toast("지금은 게임 스테이션이 닫혀 있어 점수가 기록되지 않아요.", { home: true, thenChip: true, ms: 5000 });
+        return;
+      }
       const left = pending().some(p => p.playId === play.playId);
-      if (left) toast("점수를 아직 못 보냈어요. 잠시 후 자동으로 다시 보내요.", { home: true, thenChip: true, ms: 5000 });
-      else toast((won ? "성공! " : "완료! ") + "+" + pts + "점 · 내 점수 " + (last && last.score != null ? last.score : store.get("game-score", 0)) + "점", { home: true, thenChip: true, ms: 5000 });
+      if (left) toast("점수를 아직 못 보냈어요. 잠시 후 자동으로 다시 보내요.", { ms: 4000, top: true });
+      else toast((won ? "성공! " : "완료! ") + "+" + pts + "점 · 내 점수 " + (last && last.score != null ? last.score : store.get("game-score", 0)) + "점", { ms: 4000, top: true });
+      askMessage(play.playId);
     }).catch(e => {
       if (e && e.code === "locked") { savePending(pending().filter(p => p.playId !== play.playId)); toast("지금은 게임 스테이션이 닫혀 있어 점수가 기록되지 않아요.", { home: true, thenChip: true, ms: 5000 }); }
     });

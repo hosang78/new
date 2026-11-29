@@ -5,7 +5,9 @@
  *  - 8개 게임에서 한 판이 끝날 때마다 점수를 쌓습니다. 끝까지 하면 +1, 성공하면 +2.
  *  - '점수' 탭: 참여자(익명 코드) | 점수   ← 다른 프로그램이 읽어 갈 탭
  *  - '현황' 탭: 접속 인원·완료 게임 수 등 실시간 정보를 계속 덮어씁니다.
- *  - 관리자가 메인 화면에서 [활성화]를 누르면 점수 탭을 비우고 0부터 시작합니다.
+ *  - '메시지' 탭: 한 판이 끝난 뒤 동료에게 남긴 한마디(선택, 20자)가 쌓입니다.
+ *  - 관리자가 메인 화면에서 [활성화]를 누르면 점수·메시지 탭을 비우고 0부터 시작합니다.
+ *  - 로컬 영상 프로그램은 ?action=board&since=N 으로 총점과 새 메시지를 2~3초마다 읽어 갑니다.
  *
  * 처음 한 번만
  *  1. script.google.com → 새 프로젝트 → 이 코드 붙여 넣기 → 저장
@@ -17,6 +19,9 @@
 const SHEET_NAME = '신입 게임 스테이션_점수';
 const SCORE_TAB = '점수';
 const STATUS_TAB = '현황';
+const MSG_TAB = '메시지';
+const MSG_MAX = 20;
+const BAD_WORDS = ['시발','씨발','씨바','시바','ㅅㅂ','ㅆㅂ','병신','ㅂㅅ','개새','새끼','좆','존나','졸라','지랄','닥쳐','꺼져','미친','염병','fuck','shit','bitch'];
 const ONLINE_SEC = 75;              // 이 시간 안에 신호가 온 기기를 '접속 중'으로 셈
 const TOKEN_DAYS = 30;
 const GAMES = {
@@ -33,7 +38,7 @@ const GAMES = {
 /* ---------------- 처음 설정 ---------------- */
 function setup() {
   const ss = book_(true);
-  scoreSheet_(ss); statusSheet_(ss);
+  scoreSheet_(ss); statusSheet_(ss); msgSheet_(ss);
   const p = props_();
   if (!p.getProperty('LOCKED')) p.setProperty('LOCKED', 'Y');   // 처음엔 비활성
   writeStatus_();
@@ -57,6 +62,15 @@ function scoreSheet_(ss) {
   }
   return sh;
 }
+function msgSheet_(ss) {
+  let sh = ss.getSheetByName(MSG_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(MSG_TAB);
+    sh.getRange(1, 1, 1, 4).setValues([['시각', '참여자', '게임', '메시지']]).setFontWeight('bold').setBackground('#1d2b45').setFontColor('#ffffff');
+    sh.setFrozenRows(1); sh.setColumnWidth(4, 320);
+  }
+  return sh;
+}
 function statusSheet_(ss) {
   let sh = ss.getSheetByName(STATUS_TAB);
   if (!sh) { sh = ss.insertSheet(STATUS_TAB); sh.setColumnWidth(1, 220); sh.setColumnWidth(2, 160); }
@@ -67,6 +81,7 @@ function statusSheet_(ss) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
+    if (p.action === 'board') return json_(board_(Number(p.since) || 0));
     if (p.action === 'status') return json_({ ok: true, locked: isLocked_(), score: p.deviceId ? myScore_(String(p.deviceId)) : null });
     return json_({ ok: true, message: '게임 스테이션 작동 중', locked: isLocked_() });
   } catch (err) { return json_({ ok: false, error: 'server', message: String(err && err.message || err) }); }
@@ -78,6 +93,7 @@ function doPost(e) {
     switch (b.action) {
       case 'play': return json_(play_(b));
       case 'ping': return json_(ping_(b));
+      case 'message': return json_(message_(b));
       case 'admin_login': return json_(adminLogin_(b.password));
       case 'admin_logout': removeToken_(b.token); return json_({ ok: true });
     }
@@ -151,6 +167,46 @@ function findRow_(sh, deviceId) {
   return c ? c.getRow() : 0;
 }
 
+/* ---------------- 동료 메시지 · 로컬 영상 프로그램용 ---------------- */
+function maskBad_(t) {
+  let out = t;
+  BAD_WORDS.forEach(w => { out = out.split(w).join('♡'.repeat(Math.min(w.length, 3))); });
+  return out;
+}
+function message_(b) {
+  const deviceId = clean_(b.deviceId, 30), gameId = clean_(b.gameId, 10), playId = clean_(b.playId, 80);
+  let text = String(b.text || '').replace(/[\u0000-\u001F<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, MSG_MAX);
+  if (!deviceId || !playId || !text) return { ok: false, error: 'bad', message: '메시지가 비어 있습니다.' };
+  if (isLocked_()) return { ok: false, error: 'locked', message: '게임 스테이션이 닫혀 있습니다.' };
+  const cache = CacheService.getScriptCache();
+  if (cache.get('msg:' + playId)) return { ok: true, duplicate: true };       // 한 판에 메시지 하나
+  text = maskBad_(text);
+  if (/^[=+\-@]/.test(text)) text = "'" + text;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (cache.get('msg:' + playId)) return { ok: true, duplicate: true };
+    const tz = Session.getScriptTimeZone() || 'Asia/Seoul';
+    msgSheet_(book_(false)).appendRow([Utilities.formatDate(new Date(), tz, 'HH:mm:ss'), deviceId, GAMES[gameId] || '', text]);
+    cache.put('msg:' + playId, '1', 21600);
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+// 로컬 프로그램: 총점과 since 이후의 새 메시지 (메시지 번호 = 시트 행 번호 - 1)
+function board_(since) {
+  const s = summary_();
+  const sh = msgSheet_(book_(false));
+  const last = sh.getLastRow() - 1;
+  let messages = [];
+  if (last > since) {
+    const from = Math.max(since, last - 30);                     // 한 번에 최근 30개까지
+    messages = sh.getRange(from + 2, 1, last - from, 4).getDisplayValues()
+      .map((r, i) => ({ id: from + i + 1, at: r[0], game: r[2], text: String(r[3]).replace(/^'/, '') }));
+  }
+  return { ok: true, locked: isLocked_(), points: s.points, plays: s.plays, wins: s.wins, participants: s.participants,
+    online: s.online, startedAt: s.startedAt, lastMessageId: Math.max(last, 0), messages };
+}
+
 /* ---------------- 현황 (덮어쓰기) ---------------- */
 function stats_() {
   try { return Object.assign({ plays: 0, wins: 0, points: 0, games: {} }, JSON.parse(props_().getProperty('STATS') || '{}')); }
@@ -207,6 +263,8 @@ function setLock_(locked) {
       const sh = scoreSheet_(book_(false));
       if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
       saveStats_({ plays: 0, wins: 0, points: 0, games: {} });
+      const ms = msgSheet_(book_(false));
+      if (ms.getLastRow() > 1) ms.deleteRows(2, ms.getLastRow() - 1);
       p.setProperty('DEVICES', '[]');
       p.setProperty('STARTED_AT', Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss'));
     }
