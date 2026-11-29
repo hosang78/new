@@ -53,7 +53,17 @@
 
   async function mount(box) {
     const k = KINDS[box.dataset.adminbar];
-    if (!k || !k.token()) { box.hidden = true; return; }
+    if (!k) { box.hidden = true; return; }
+    if (!k.token()) {
+      // 다른 메뉴로는 관리자 로그인이 돼 있는데 이 메뉴만 로그인 정보가 없을 때
+      const anyAdmin = Object.keys(KINDS).some(n => KINDS[n].token());
+      const configured = box.dataset.adminbar === "roleplay" ? window.API.isConnected() : box.dataset.adminbar === "draw" ? !!DRAW_URL : !!GAME_URL;
+      if (!anyAdmin || !configured) { box.hidden = true; return; }
+      box.hidden = false; box.className = "adminbar is-locked"; box.replaceChildren();
+      const a = el("a", "ab-btn", "로그인"); a.href = "admin.html#relogin";
+      box.append(el("span", "ab-tag", "관리자"), el("span", "ab-text", "이 메뉴는 다시 로그인이 필요해요"), a);
+      return;
+    }
     box.hidden = false;
     box.className = "adminbar";
     box.replaceChildren();

@@ -249,6 +249,7 @@
 
   if (!hasRole && !hasDraw && !hasGame) {
     view.innerHTML = '<section class="card"><h2>연결된 시트가 없어요</h2><p class="sub">js/config.js의 API_URL, DRAW_API_URL을 설정하세요.</p><a class="btn ghost" href="index.html">메인으로</a></section>';
-  } else if (loggedIn()) renderDashboard();
+  } else if (location.hash === '#relogin') { history.replaceState(null, '', 'admin.html'); logout(); }
+  else if (loggedIn()) renderDashboard();
   else renderLogin();
 })();
