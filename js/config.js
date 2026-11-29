@@ -12,6 +12,9 @@
 window.APP_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbzOBZqMMyR-nVOGu1NKP-vl9V7UktMqSDc4XyWUyCHF9jC0t0hzKYXYyRmMNNp2vF-l/exec',
 
+  // 신입직원 게임 스테이션 점수 기록용 Apps Script 웹 앱 주소 (비우면 데모 모드)
+  GAME_API_URL: '',
+
   DRAW_API_URL: 'https://script.google.com/macros/s/AKfycbzliHfTOk9uUoLYARKzr_-iu8m8xVaxi450AlpQeluIxeFDh4fq85ThcHdgJ5KO0hgnoA/exec',
 
   // 답변 제출 후 AI 반응(시트의 AI반응/AI대사 칸)을 확인하는 주기
@@ -38,11 +41,13 @@ window.APP_CONFIG = {
       art: 'sea'
     },
     {
-      id: 'soon-2',
-      status: 'soon',
-      badge: '준비 중',
-      title: '새 메뉴가 곧 열려요',
-      desc: '다음 교육 콘텐츠가 이 자리에 추가됩니다.'
+      id: 'games',
+      status: 'open',
+      badge: '게임 스테이션',
+      title: '신입직원 게임 스테이션',
+      desc: '퇴근 전 미니게임 8종! 끝까지 하면 +1점, 성공하면 +2점. 할 때마다 점수가 쌓여요.',
+      href: 'games.html',
+      art: 'games'
     }
   ]
 };

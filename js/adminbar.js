@@ -4,6 +4,7 @@
 (function () {
   const cfg = window.APP_CONFIG || {};
   const DRAW_URL = /^https:\/\//.test(cfg.DRAW_API_URL || "") ? cfg.DRAW_API_URL : "";
+  const GAME_URL = /^https:\/\//.test(cfg.GAME_API_URL || "") ? cfg.GAME_API_URL : "";
   const store = window.API.store;
 
   const KINDS = {
@@ -29,6 +30,22 @@
         return !!j.locked;
       },
       clear: () => store.set("draw-admin-token", null)
+    },
+    games: {
+      label: "게임 스테이션", confirmOpen: "0점부터 시작할까요?",
+      token: () => GAME_URL && store.get("games-admin-token", null),
+      get: async () => {
+        const r = await fetch(GAME_URL + "?action=status&_=" + Date.now(), { redirect: "follow" });
+        const j = await r.json(); if (!j.ok) throw new Error(j.message || "확인 실패"); return !!j.locked;
+      },
+      set: async v => {
+        const r = await fetch(GAME_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow",
+          body: JSON.stringify({ action: "admin_lock", token: store.get("games-admin-token", null), locked: !!v }) });
+        const j = await r.json();
+        if (!j.ok) { const e = new Error(j.message || "바꾸지 못했어요"); e.code = j.error; throw e; }
+        return !!j.locked;
+      },
+      clear: () => store.set("games-admin-token", null)
     }
   };
 
@@ -49,13 +66,19 @@
     const paint = () => {
       box.classList.toggle("is-locked", !!locked);
       txt.textContent = locked ? "비활성 (닫힘)" : "활성 (참여 중)";
-      btn.textContent = locked ? "활성화" : "비활성화";
-      btn.disabled = false;
+      btn.textContent = locked ? (k.confirmOpen ? "활성화 (0점부터)" : "활성화") : "비활성화";
+      btn.disabled = false; armed = false;
     };
+    let armed = false;
     try { locked = await k.get(); paint(); }
     catch (e) { txt.textContent = "상태를 확인하지 못했어요"; }
     btn.addEventListener("click", async ev => {
       ev.preventDefault(); ev.stopPropagation();
+      if (locked && k.confirmOpen && !armed) {          // 점수 초기화가 따르는 활성화는 한 번 더 눌러 확인
+        armed = true; btn.textContent = k.confirmOpen;
+        setTimeout(() => { if (armed) paint(); }, 4000);
+        return;
+      }
       btn.disabled = true; btn.textContent = "바꾸는 중…";
       try {
         locked = await k.set(!locked);

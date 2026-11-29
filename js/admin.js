@@ -16,6 +16,18 @@
 
   const hasRole = API.isConnected();
   const hasDraw = !!DRAW_URL;
+  const GAME_URL = /^https:\/\//.test(cfg.GAME_API_URL || "") ? cfg.GAME_API_URL : "";
+  const hasGame = !!GAME_URL;
+  const gameToken = () => API.store.get('games-admin-token', null);
+  async function gamePost(body) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 30000);
+    try {
+      const res = await fetch(GAME_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal, redirect: 'follow' });
+      const data = await res.json();
+      if (!data.ok) { const e = new Error(data.message || '요청 실패'); e.code = data.error; throw e; }
+      return data;
+    } finally { clearTimeout(t); }
+  }
   modeEl.textContent = hasRole || hasDraw ? '시트 연결됨' : '데모 모드';
   modeEl.classList.toggle('on', hasRole || hasDraw);
 
@@ -33,7 +45,7 @@
   const drawAdmin = (action, extra) => drawPost(Object.assign({ action, token: drawToken() }, extra || {}));
 
   function stopRefresh() { if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; } }
-  const loggedIn = () => !!(API.admin.token() || drawToken());
+  const loggedIn = () => !!(API.admin.token() || drawToken() || gameToken());
 
   /* ---------- 로그인 ---------- */
   function renderLogin(message) {
@@ -56,6 +68,7 @@
       btn.disabled = true; btn.textContent = '확인 중…'; st.className = 'status'; st.textContent = '';
       const tries = [];
       if (hasRole) tries.push(API.admin.login(pw.value).then(() => null, e => '상황극: ' + (e.code ? e.message : '연결 실패')));
+      if (hasGame) tries.push(gamePost({ action: 'admin_login', password: pw.value }).then(d => { API.store.set('games-admin-token', d.token); return null; }, e => '게임 스테이션: ' + (e.code ? e.message : '연결 실패')));
       if (hasDraw) tries.push(drawPost({ action: 'admin_login', password: pw.value }).then(d => { API.store.set('draw-admin-token', d.token); return null; }, e => '수협의 미래: ' + (e.code ? e.message : '연결 실패')));
       const errs = (await Promise.all(tries)).filter(Boolean);
       if (loggedIn()) { renderDashboard(errs); return; }
@@ -71,15 +84,19 @@
       (notes && notes.length ? '<p class="status err" style="margin:0 0 12px">' + esc(notes.join(' / ')) + '</p>' : '') +
       '<h2 class="sec-title">AI 상황극</h2><div id="roleArea"></div>' +
       '<h2 class="sec-title">내가 그리는 수협의 미래</h2><div id="drawArea"></div>' +
+      '<h2 class="sec-title">신입직원 게임 스테이션</h2><div id="gameArea"></div>' +
       '<p style="text-align:center"><button class="btn ghost" id="logout" type="button">로그아웃</button></p>';
     document.getElementById('logout').onclick = logout;
     loadRole();
     loadDraw();
+    loadGame();
   }
   async function logout() {
     stopRefresh();
-    const t = drawToken();
+    const t = drawToken(), gt = gameToken();
     API.store.set('draw-admin-token', null);
+    API.store.set('games-admin-token', null);
+    if (gt && hasGame) gamePost({ action: 'admin_logout', token: gt }).catch(() => {});
     if (t && hasDraw) drawPost({ action: 'admin_logout', token: t }).catch(() => {});
     await API.admin.logout();
     renderLogin('로그아웃했어요.');
@@ -190,9 +207,47 @@
     });
   }
 
+  /* ----- 신입직원 게임 스테이션 ----- */
+  let gameTimer = null;
+  async function loadGame(silent) {
+    const area = document.getElementById('gameArea'); if (!area) return;
+    clearTimeout(gameTimer);
+    if (!hasGame) { areaMsg('gameArea', '시트 미연결.', 'js/config.js의 GAME_API_URL을 설정하세요.'); return; }
+    if (!gameToken()) { areaMsg('gameArea', '로그인되지 않았어요.', '게임 스테이션 Apps Script의 ADMIN_PASSWORD가 입력한 비밀번호와 같은지 확인하세요.'); return; }
+    if (!silent) area.innerHTML = '<p class="loading">불러오는 중…</p>';
+    try { renderGame(await gamePost({ action: 'admin_info', token: gameToken() })); }
+    catch (e) {
+      if (e.code === 'auth') { API.store.set('games-admin-token', null); areaMsg('gameArea', '로그인이 만료됐어요.', '로그아웃 후 다시 로그인해 주세요.'); return; }
+      if (!silent) areaMsg('gameArea', '불러오지 못했어요.', e.message || '');
+    }
+    gameTimer = setTimeout(() => { if (document.getElementById('gameArea')) loadGame(true); }, REFRESH_MS);
+  }
+  function renderGame(d) {
+    const st = d.stats || { games: [] };
+    const rows = (st.games || []).map(g => '<tr><td>' + esc(g.title) + '</td><td>' + num(g.plays) + '</td><td>' + num(g.wins) + '</td><td>' + num(g.now) + '</td></tr>').join('');
+    document.getElementById('gameArea').innerHTML =
+      '<section class="card"><h2>메뉴 상태</h2>' +
+        '<div class="lock-state' + (d.locked ? ' is-locked' : '') + '"><span class="light"></span><strong>' + (d.locked ? '비활성' : '활성') + '</strong></div>' +
+        '<p class="sub">' + (d.locked ? '활성화하면 점수 탭을 비우고 <b>0점부터</b> 시작해요.' : '시작: ' + esc(st.startedAt || '-') + ' · 참여자가 게임을 하며 점수를 쌓고 있어요.') + '</p>' +
+        '<button class="btn' + (d.locked ? '' : ' danger') + '" id="gameToggle" type="button">' + (d.locked ? '활성화 (0점부터)' : '비활성화') + '</button>' +
+        '<p class="status" id="gameStatus"></p></section>' +
+      '<section class="card"><h2>실시간 현황</h2><p class="sub">10초마다 새로 고쳐요. 같은 내용이 시트 \'현황\' 탭에 계속 덮어써져요.</p>' +
+        '<div class="tiles"><div class="tile"><span>지금 접속</span><b>' + num(st.online) + '</b></div><div class="tile"><span>참여자</span><b>' + num(st.participants) + '</b></div><div class="tile"><span>완료한 게임</span><b>' + num(st.plays) + '</b></div></div>' +
+        '<div class="tiles"><div class="tile"><span>성공</span><b>' + num(st.wins) + '</b></div><div class="tile"><span>실패</span><b>' + num(st.fails) + '</b></div><div class="tile"><span>총점 합계</span><b>' + num(st.points) + '</b></div></div>' +
+        '<table class="by-scene"><thead><tr><th>게임</th><th>완료</th><th>성공</th><th>지금</th></tr></thead><tbody>' + rows + '</tbody></table></section>';
+    const btn = document.getElementById('gameToggle');
+    let armed = false;
+    btn.onclick = async () => {
+      if (d.locked && !armed) { armed = true; btn.textContent = '정말 0점부터 시작할까요? (한 번 더 누르기)'; setTimeout(() => { if (armed) { armed = false; btn.textContent = '활성화 (0점부터)'; } }, 4000); return; }
+      btn.disabled = true; btn.textContent = '바꾸는 중…';
+      try { await gamePost({ action: 'admin_lock', token: gameToken(), locked: !d.locked }); loadGame(true); }
+      catch (e) { btn.disabled = false; document.getElementById('gameStatus').textContent = e.message || '바꾸지 못했어요.'; }
+    };
+  }
+
   document.addEventListener('visibilitychange', () => { if (!document.hidden && API.admin.token() && document.getElementById('roleToggle')) loadRole(true); });
 
-  if (!hasRole && !hasDraw) {
+  if (!hasRole && !hasDraw && !hasGame) {
     view.innerHTML = '<section class="card"><h2>연결된 시트가 없어요</h2><p class="sub">js/config.js의 API_URL, DRAW_API_URL을 설정하세요.</p><a class="btn ghost" href="index.html">메인으로</a></section>';
   } else if (loggedIn()) renderDashboard();
   else renderLogin();
