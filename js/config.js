@@ -13,7 +13,7 @@ window.APP_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbzOBZqMMyR-nVOGu1NKP-vl9V7UktMqSDc4XyWUyCHF9jC0t0hzKYXYyRmMNNp2vF-l/exec',
 
   // 신입직원 게임 스테이션 점수 기록용 Apps Script 웹 앱 주소 (비우면 데모 모드)
-  GAME_API_URL: '',
+  GAME_API_URL: 'https://script.google.com/macros/s/AKfycbxszleY3CFEfWJp_ohUlFr5H0JZV3yYbOLHteZyHTP-n_4kXgQG0CXjvS8qJhaBnmYd/exec',
 
   DRAW_API_URL: 'https://script.google.com/macros/s/AKfycbzliHfTOk9uUoLYARKzr_-iu8m8xVaxi450AlpQeluIxeFDh4fq85ThcHdgJ5KO0hgnoA/exec',
 
