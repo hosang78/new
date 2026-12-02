@@ -18,6 +18,9 @@ window.APP_CONFIG = {
   // 수협 AI 오케스트라 응답 저장용 Apps Script 웹 앱 주소 (비우면 데모/샘플 모드)
   ORCH_API_URL: 'https://script.google.com/macros/s/AKfycbxQV7ZhWmM5GgsnsKHGvoN_o5oFcf4HTXO2S-LkhWtAkPj7kziWMxN-LeYTaefvfkK6Ag/exec',
 
+  // 100명의 생각 지도 답변 중계 Apps Script 웹 앱 주소 (비우면 데모 모드)
+  MAP_API_URL: '',
+
   DRAW_API_URL: 'https://script.google.com/macros/s/AKfycbzliHfTOk9uUoLYARKzr_-iu8m8xVaxi450AlpQeluIxeFDh4fq85ThcHdgJ5KO0hgnoA/exec',
 
   // 답변 제출 후 AI 반응(시트의 AI반응/AI대사 칸)을 확인하는 주기
@@ -60,6 +63,15 @@ window.APP_CONFIG = {
       desc: '단어·장르·분위기와 나의 한마디를 골라 동기들의 입사 기념곡을 함께 만들어요. 내 한마디가 가사에 그대로 들어가요.',
       href: 'orchestra.html',
       art: 'orchestra'
+    },
+    {
+      id: 'map',
+      status: 'open',
+      badge: '생각 지도',
+      title: '100명의 생각 지도',
+      desc: '회사에 와서 기대하는 것과 걱정하는 것을 남겨요. 강의장 화면에 점으로 나타나 비슷한 생각끼리 모여 지도가 돼요.',
+      href: 'map.html',
+      art: 'map'
     }
   ]
 };

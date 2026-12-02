@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c2340">
+<title>100명의 생각 지도</title>
+<meta name="description" content="회사에 와서 기대하는 것과 걱정하는 것을 남기면 강의장 화면에 점으로 나타나 함께 지도를 만들어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/map.css?v=20261202a">
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <canvas id="dots" aria-hidden="true"></canvas>
+    <a class="back" href="index.html" aria-label="메인으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <p class="kicker">100명의 생각 지도</p>
+    <h1>우리의 <span class="h">기대</span>와<br><span class="w">걱정</span></h1>
+    <p class="lead">한 줄씩 남기면 강의장 화면에 점으로 나타나고, 비슷한 생각끼리 모여 지도가 돼요.</p>
+    <div class="chips"><span class="pill" id="state"><i></i><span>확인 중</span></span><span class="pill">지금까지 <b id="count">0</b>개의 생각</span></div>
+  </header>
+  <p class="closed" id="closed" hidden>아직 열리지 않았어요. 진행자가 열면 보낼 수 있어요.</p>
+
+  <main>
+    <form class="card" id="form" novalidate>
+      <div class="q hope">
+        <label for="hope"><i></i>회사에 와서 가장 기대하는 것은?</label>
+        <div class="box"><textarea id="hope" rows="2" maxlength="60" placeholder="예: 좋은 선배들에게 일 배우기" enterkeyhint="next"></textarea><output id="hopeN">0/40</output></div>
+      </div>
+      <div class="q worry">
+        <label for="worry"><i></i>가장 걱정되는 것은?</label>
+        <div class="box"><textarea id="worry" rows="2" maxlength="60" placeholder="예: 실수해서 민폐 끼칠까 봐" enterkeyhint="send"></textarea><output id="worryN">0/40</output></div>
+      </div>
+      <p class="hint">둘 중 하나만 적어도 돼요 · 한 줄에 한 가지 생각 · 여러 번 보낼 수 있어요</p>
+      <button class="send" id="send" type="submit">지도에 올리기</button>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+
+    <section class="card mine" aria-labelledby="h-mine">
+      <h2 id="h-mine">내 생각</h2>
+      <p class="sub">강의장 화면에서 어느 그룹에 놓였는지 보여요. 내 생각과 맞지 않으면 옮겨 주세요.</p>
+      <ul class="list" id="list"></ul>
+      <p class="empty" id="empty">아직 보낸 생각이 없어요.</p>
+    </section>
+    <p class="foot">익명 참여 · <span id="me">R-······</span></p>
+  </main>
+</div>
+
+<div class="sheet-bg" id="sheetBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="h-sheet">
+    <h3 id="h-sheet">어느 그룹이 맞나요?</h3>
+    <p class="sub">고르면 강의장 지도에서 내 점이 그 그룹으로 옮겨 가요.</p>
+    <p class="quote" id="sheetQuote"></p>
+    <div class="opts" id="opts"></div>
+    <button class="cancel" type="button" id="cancel">닫기</button>
+  </div>
+</div>
+
+<script src="js/config.js?v=20261202a"></script>
+<script src="js/api.js?v=20261202a"></script>
+<script src="js/map.js?v=20261202a"></script>
+</body>
+</html>

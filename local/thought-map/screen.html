@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100명의 생각 지도</title>
+<style>
+:root { --bg:#0e1330; --ink:#eef1ff; --muted:#98a2cf; --hope:#ff9a5a; --worry:#7d93ff; --red:#ff6b7d; --sun:#ffd166; --panel:#161c42e6; --line:#2b3470; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+  font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; }
+button, input { font: inherit; color: inherit; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.top { position: fixed; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; gap: 16px; padding: 16px 22px; pointer-events: none; }
+.title h1 { margin: 0; font-size: clamp(20px, 2.3vw, 34px); letter-spacing: -.05em; font-weight: 900; }
+.title h1 em { font-style: normal; color: var(--sun); }
+.title p { margin: 4px 0 0; color: var(--muted); font-size: clamp(13px, 1.1vw, 17px); font-weight: 650; }
+.title p b.h { color: var(--hope); } .title p b.w { color: var(--worry); }
+.right { margin-left: auto; display: flex; gap: 14px; align-items: flex-start; pointer-events: auto; }
+.stats { text-align: right; }
+.stats .n { font-size: clamp(22px, 2.6vw, 40px); font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stats .n .h { color: var(--hope); } .stats .n .w { color: var(--worry); }
+.stats .s { margin-top: 6px; display: flex; gap: 10px; justify-content: flex-end; font-size: 12.5px; color: var(--muted); font-weight: 700; flex-wrap: wrap; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #5fd39a; margin-right: 4px; vertical-align: 1px; }
+.dot.bad { background: var(--red); } .dot.mid { background: var(--sun); }
+.qr { background: #fff; border-radius: 12px; padding: 6px; text-align: center; color: #1c2340; font-size: 11px; font-weight: 800; width: clamp(96px, 8.5vw, 140px); }
+.qr img { display: block; width: 100%; height: auto; }
+.busy { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px; background: #ffd16622; color: var(--sun); font-weight: 800; font-size: 14px; }
+.busy::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--sun); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+
+/* 재구성 설명 */
+.focus { position: fixed; right: 22px; bottom: 96px; width: min(380px, 32vw); max-height: 55vh; overflow: auto; padding: 16px 18px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(6px); }
+.focus h2 { margin: 0; font-size: 20px; letter-spacing: -.03em; color: var(--sun); }
+.focus p { margin: 6px 0 10px; color: #d6dbf7; font-size: 14.5px; line-height: 1.55; }
+.focus ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.focus li { font-size: 14px; padding: 7px 10px; border-radius: 10px; background: #ffffff0d; }
+.focus li b { display: block; font-size: 15px; }
+.focus li small { color: var(--muted); }
+.focus .x { float: right; border: 0; background: #ffffff14; border-radius: 8px; padding: 3px 9px; cursor: pointer; font-weight: 800; color: var(--muted); }
+
+/* 진행자 요청 막대 */
+.bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(1100px, calc(100% - 32px)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  padding: 10px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(6px); transition: opacity .3s; }
+.bar.dim { opacity: .18; }
+.bar:hover, .bar:focus-within { opacity: 1; }
+.bar form { flex: 1 1 280px; display: flex; gap: 8px; }
+.bar input { flex: 1; min-width: 0; height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #0b1030; font-size: 15px; }
+.bar input:focus { outline: 2px solid var(--sun); }
+.b { height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: #222a5c; font-weight: 800; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.b:hover { background: #2d3673; }
+.b.go { background: var(--sun); color: #1c2340; border-color: var(--sun); }
+.b.on { background: #3a2230; border-color: #7a3448; color: #ffc2cc; }
+.tip { position: fixed; z-index: 5; max-width: 280px; padding: 9px 12px; border-radius: 12px; background: #fff; color: #1c2340; font-weight: 700; font-size: 15px; box-shadow: 0 8px 24px #0008; }
+.tip small { display: block; color: #6b7397; font-weight: 700; font-size: 12px; margin-top: 3px; }
+.tip button { margin-top: 6px; border: 0; border-radius: 8px; background: #ffe3e6; color: #b4233a; font-weight: 800; padding: 4px 10px; cursor: pointer; }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: #2f8a5b; font-weight: 800; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<header class="top">
+  <div class="title">
+    <h1>100명의 생각이 <em>하나의 지도</em>가 된다</h1>
+    <p>회사에 와서 가장 <b class="h">기대하는 것</b>과 <b class="w">걱정하는 것</b>은?</p>
+  </div>
+  <div class="right">
+    <div class="stats">
+      <div class="n"><span class="h" id="nh">0</span> · <span class="w" id="nw">0</span></div>
+      <div class="s"><span><i class="dot" id="dSrc"></i><span id="tSrc">시트</span></span><span><i class="dot" id="dAi"></i><span id="tAi">AI</span></span><span id="tGroups">그룹 0</span></div>
+    </div>
+    <div class="qr" id="qr"><img id="qrImg" alt="참여 QR 코드"><span>폰으로 참여</span></div>
+  </div>
+</header>
+<div class="busy" id="busy" hidden></div>
+<aside class="focus" id="focus" hidden aria-live="polite"><button class="x" id="fx" type="button">전체 보기</button><h2 id="fTitle"></h2><p id="fSum"></p><ul id="fList"></ul></aside>
+<div class="bar" id="bar">
+  <form id="cmdForm"><input id="cmd" placeholder="지도에 요청하기 — 예: 교육으로 해결할 수 있는 걱정을 찾아줘   ( / 키로 바로 입력 )" autocomplete="off"><button class="b go" type="submit">요청</button></form>
+  <button class="b" type="button" data-cmd="전체 보기">전체 보기</button>
+  <button class="b" type="button" data-cmd="소수 의견만 보여줘">소수 의견만</button>
+  <button class="b" type="button" data-cmd="교육으로 해결할 수 있는 걱정을 찾아줘">교육으로 풀 수 있는 걱정</button>
+  <button class="b" type="button" data-cmd="선배들이 바로 도와줄 수 있는 걱정을 찾아줘">선배가 도와줄 걱정</button>
+  <button class="b on" type="button" id="lines">연결선 켬</button>
+  <button class="b" type="button" id="save">결과 저장</button>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const COL = { "기대": [255, 154, 90], "걱정": [125, 147, 255] };
+  const rgba = (c, a) => "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")";
+  let S = null, W = 0, H = 0, scale = 1, ox = 0, oy = 0, showLines = true;
+  const dots = new Map(), gpos = new Map(), bubbles = new Map();
+
+  function resize() {
+    const d = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    // 지도 영역(논리 좌표 y 90~585)을 머리글과 아래 요청 막대 사이에 맞춤
+    scale = Math.min(W / 1000, (H - 190) / 495); ox = (W - 1000 * scale) / 2; oy = 96 - 90 * scale + Math.max(0, (H - 190 - 495 * scale) / 2);
+  }
+  addEventListener("resize", resize); resize();
+  const X = x => ox + x * scale, Y = y => oy + y * scale;
+
+  /* ---------- 상태 받기 (엔진이 바뀔 때마다 밀어 줌) ---------- */
+  function connect() {
+    const es = new EventSource("/events");
+    es.onmessage = e => { S = JSON.parse(e.data); apply(); };
+    es.onerror = () => { $("tSrc").textContent = "엔진 연결 끊김"; $("dSrc").className = "dot bad"; };
+  }
+  connect();
+  $("qrImg").src = "/qr.svg"; $("qrImg").onerror = () => { $("qr").hidden = true; };
+
+  function apply() {
+    $("nh").textContent = S.total["기대"]; $("nw").textContent = S.total["걱정"];
+    const st = S.status;
+    $("tSrc").textContent = st.source === "리허설" ? "리허설 모드" : "시트 " + st.source + (st.locked ? " · 닫힘" : "");
+    $("dSrc").className = "dot" + (st.source === "연결됨" || st.source === "리허설" ? "" : st.source === "대기" ? " mid" : " bad");
+    $("tAi").textContent = st.mock ? "AI 흉내 모드" : "Ollama " + st.model + (st.llm === false ? " (응답 없음)" : "");
+    $("dAi").className = "dot" + (st.mock ? " mid" : st.llm === false || st.embed === false ? " bad" : "");
+    $("tGroups").textContent = "그룹 " + S.groups.length;
+    $("busy").hidden = !st.busy; $("busy").textContent = st.busy ? "AI가 생각 중 · " + st.busy : "";
+    const v = S.view;
+    $("focus").hidden = v.mode !== "focus";
+    if (v.mode === "focus") {
+      $("fTitle").textContent = v.title; $("fSum").textContent = v.summary || "";
+      const ul = $("fList"); ul.replaceChildren();
+      const names = Object.fromEntries(S.groups.map(g => [g.id, g]));
+      const ids = Object.keys(v.match);
+      if (!ids.length) { const li = document.createElement("li"); li.textContent = "해당하는 그룹이 아직 없어요."; ul.appendChild(li); }
+      ids.forEach(id => { const g = names[id]; if (!g) return; const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = (g.name || "이름 짓는 중") + " · " + g.size + "명"; const s = document.createElement("small"); s.textContent = v.match[id]; li.append(b, s); ul.appendChild(li); });
+    }
+    // 새 답변 말풍선
+    (S.recent || []).forEach(id => { if (!bubbles.has(id)) { const it = S.items.find(i => i.id === id); if (it && it.age < 8) bubbles.set(id, { text: it.text, t: performance.now() }); } });
+  }
+
+  /* ---------- 목표 위치 ---------- */
+  function targets() {
+    const out = new Map(), focus = S.view.mode === "focus", match = S.view.match || {};
+    const mids = S.groups.filter(g => match[g.id]).sort((a, b) => b.size - a.size);
+    // 해당 그룹을 가운데(오른쪽 설명창 피해서)에 바둑판처럼 모음
+    const n = mids.length, cols = Math.max(1, Math.ceil(Math.sqrt(n * 1.7))), rows = Math.max(1, Math.ceil(n / cols));
+    const areaW = 640, areaH = 440, cw = areaW / cols, ch = areaH / rows;
+    const maxR = Math.max(1, ...mids.map(g => g.r));
+    S.groups.forEach(g => {
+      let x = g.x, y = g.y, k = 1, a = 1;
+      if (focus) {
+        if (match[g.id]) {
+          const i = mids.indexOf(g), r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols);
+          x = 60 + (areaW - inRow * cw) / 2 + cw * (c + .5); y = 120 + (480 - rows * ch) / 2 + ch * (r + .5);
+          k = Math.min(1.25, Math.max(.6, Math.min(cw, ch - 40) * .42 / maxR));
+        } else { k = .7; a = .1; }
+      }
+      out.set(g.id, { x, y, k, a });
+    });
+    return out;
+  }
+
+  /* ---------- 그리기 ---------- */
+  function frame(now) {
+    ctx.clearRect(0, 0, W, H);
+    // 배경: 점 격자 + 기대/걱정 구역
+    ctx.fillStyle = "#ffffff0a";
+    for (let x = 0; x <= 1000; x += 25) for (let y = 70; y <= 600; y += 25) { ctx.beginPath(); ctx.arc(X(x), Y(y), 1, 0, 6.3); ctx.fill(); }
+    if (S) {
+      const focus = S.view.mode === "focus";
+      if (!focus) {
+        ctx.strokeStyle = "#ffffff14"; ctx.setLineDash([4, 8]); ctx.beginPath(); ctx.moveTo(X(500), Y(90)); ctx.lineTo(X(500), Y(590)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font = "900 " + Math.round(46 * scale) + "px Pretendard, 'Malgun Gothic', sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = rgba(COL["기대"], .1); ctx.fillText("기대", X(250), Y(330));
+        ctx.fillStyle = rgba(COL["걱정"], .1); ctx.fillText("걱정", X(750), Y(330));
+      }
+      const T = targets();
+      // 그룹 위치 부드럽게 따라가기
+      S.groups.forEach(g => {
+        const t = T.get(g.id), p = gpos.get(g.id) || { x: t.x, y: t.y + 30, k: .2, a: 0 };
+        p.x += (t.x - p.x) * .07; p.y += (t.y - p.y) * .07; p.k += (t.k - p.k) * .07; p.a += (t.a - p.a) * .07;
+        gpos.set(g.id, p);
+      });
+      // 충돌 연결선
+      if (showLines) S.conflicts.forEach(c => {
+        const a = gpos.get(c.a), b = gpos.get(c.b); if (!a || !b) return;
+        const al = Math.min(a.a, b.a);
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 60;
+        ctx.strokeStyle = rgba([255, 107, 125], .75 * al); ctx.lineWidth = 2.2; ctx.setLineDash([7, 7]); ctx.lineDashOffset = -now / 60;
+        ctx.beginPath(); ctx.moveTo(X(a.x), Y(a.y)); ctx.quadraticCurveTo(X(mx), Y(my), X(b.x), Y(b.y)); ctx.stroke(); ctx.setLineDash([]);
+        if (c.reason && al > .5) {
+          ctx.font = "800 " + Math.max(11, 13 * scale) + "px Pretendard, 'Malgun Gothic', sans-serif"; ctx.textAlign = "center";
+          const tx = X((a.x + 2 * mx + b.x) / 4), ty = Y((a.y + 2 * my + b.y) / 4), w = ctx.measureText("⚡ " + c.reason).width + 14;
+          ctx.fillStyle = "rgba(60,16,30,.85)"; ctx.beginPath(); ctx.roundRect(tx - w / 2, ty - 12, w, 22, 11); ctx.fill();
+          ctx.fillStyle = "#ffc2cc"; ctx.fillText("⚡ " + c.reason, tx, ty + 4);
+        }
+      });
+      // 그룹 테두리 + 점
+      const byGroup = new Map();
+      S.items.forEach(it => { if (!byGroup.has(it.group)) byGroup.set(it.group, []); byGroup.get(it.group).push(it); });
+      S.groups.forEach(g => {
+        const p = gpos.get(g.id), col = COL[g.kind], r = g.r * p.k;
+        const hot = S.view.mode === "focus" && S.view.match[g.id];
+        ctx.globalAlpha = p.a;
+        if (hot) { ctx.shadowColor = "#ffd166"; ctx.shadowBlur = 30; }
+        ctx.fillStyle = rgba(col, .12); ctx.strokeStyle = hot ? "rgba(255,209,102,.9)" : rgba(col, .45); ctx.lineWidth = hot ? 3 : 1.5;
+        ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), r * scale, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.shadowBlur = 0;
+        // 점: 해바라기 배치
+        const its = (byGroup.get(g.id) || []).sort((a, b) => b.age - a.age);
+        its.forEach((it, i) => {
+          const ang = i * 2.39996, rr = Math.sqrt(i + .6) * 8.2 * p.k;
+          const tx = p.x + Math.cos(ang) * rr, ty = p.y + Math.sin(ang) * rr;
+          let d = dots.get(it.id);
+          if (!d) { d = { x: g.kind === "기대" ? 250 : 750, y: 640, born: now }; dots.set(it.id, d); }
+          d.x += (tx - d.x) * .09; d.y += (ty - d.y) * .09; d.tx = tx; d.ty = ty; d.g = g.id; d.it = it;
+          const pop = Math.min(1, (now - d.born) / 500), rad = (3.6 + (1 - pop) * 4) * scale * (p.k > .9 ? 1 : .85);
+          ctx.fillStyle = it.pinned ? "#ffffff" : rgba(col, .95);
+          ctx.beginPath(); ctx.arc(X(d.x), Y(d.y), rad, 0, 6.3); ctx.fill();
+          if (it.pinned) { ctx.strokeStyle = rgba(col, 1); ctx.lineWidth = 1.5; ctx.stroke(); }
+        });
+        // 이름표
+        const fs = Math.max(11, Math.min(26, (11 + Math.sqrt(g.size) * 3) * scale * p.k));
+        ctx.font = "900 " + fs + "px Pretendard, 'Malgun Gothic', sans-serif"; ctx.textAlign = "center";
+        const label = g.name || "묶는 중…", ly = Y(p.y) - r * scale - 8;
+        ctx.lineWidth = 4; ctx.strokeStyle = "rgba(14,19,48,.85)"; ctx.strokeText(label, X(p.x), ly);
+        ctx.fillStyle = g.name ? "#fff" : "#98a2cf"; ctx.fillText(label, X(p.x), ly);
+        ctx.font = "800 " + Math.max(10, fs * .6) + "px Pretendard, 'Malgun Gothic', sans-serif";
+        const tag = g.size + "명" + (g.minority ? " · 소수" : "") + (g.userMade ? " · 참가자가 만든 그룹" : "");
+        ctx.fillStyle = g.minority ? "#ffd166" : "#98a2cf"; ctx.fillText(tag, X(p.x), Y(p.y) + r * scale + fs * .6 + 6);
+        ctx.globalAlpha = 1;
+      });
+      // 사라진 점 정리
+      const alive = new Set(S.items.map(i => i.id));
+      for (const k of dots.keys()) if (!alive.has(k)) dots.delete(k);
+      // 새 답변 말풍선 (4초)
+      ctx.textAlign = "left";
+      for (const [id, b] of bubbles) {
+        const d = dots.get(id), age = now - b.t;
+        if (!d || age > 4500) { if (age > 4500) bubbles.delete(id); continue; }
+        const gp = gpos.get(d.g); if (gp && gp.a < .5) continue;      // 흐려진 그룹은 말풍선 생략
+        const a = age < 300 ? age / 300 : age > 3800 ? (4500 - age) / 700 : 1;
+        ctx.globalAlpha = Math.max(0, a);
+        ctx.font = "800 " + Math.max(13, 15 * scale) + "px Pretendard, 'Malgun Gothic', sans-serif";
+        const w = ctx.measureText(b.text).width + 20, bx = Math.min(W - w - 8, X(d.x) + 10), by = Y(d.y) - 34 * Math.min(1.3, scale);
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(bx, by, w, 28, 14); ctx.fill();
+        ctx.fillStyle = "#1c2340"; ctx.fillText(b.text, bx + 10, by + 19);
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      ctx.fillStyle = "#98a2cf"; ctx.font = "800 20px Pretendard, 'Malgun Gothic', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("엔진에 연결하는 중…", W / 2, H / 2);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------- 점 위에 올리면 내용 · 숨기기 ---------- */
+  let tipFor = null;
+  cv.addEventListener("mousemove", e => {
+    if (!S) return;
+    let best = null, bd = 12;
+    for (const d of dots.values()) { const dd = Math.hypot(X(d.x) - e.clientX, Y(d.y) - e.clientY); if (dd < bd) { bd = dd; best = d; } }
+    const tip = $("tip");
+    if (!best) { if (!tip.matches(":hover")) { tip.hidden = true; tipFor = null; } return; }
+    if (tipFor === best.it.id) return;
+    tipFor = best.it.id;
+    const g = S.groups.find(x => x.id === best.g);
+    tip.replaceChildren(document.createTextNode(best.it.text));
+    const s = document.createElement("small"); s.textContent = best.it.kind + " · " + (g && g.name || "") + (best.it.pinned ? " · 참가자가 직접 옮김" : ""); tip.appendChild(s);
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "화면에서 숨기기";
+    const id = best.it.id;
+    b.onclick = () => { fetch("/api/hide", { method: "POST", body: JSON.stringify({ id }) }); tip.hidden = true; toast("숨겼어요"); };
+    tip.appendChild(b);
+    tip.style.left = Math.min(W - 300, e.clientX + 14) + "px"; tip.style.top = Math.max(8, e.clientY - 20) + "px"; tip.hidden = false;
+  });
+
+  /* ---------- 진행자 요청 ---------- */
+  const send = text => fetch("/api/command", { method: "POST", body: JSON.stringify({ text }) });
+  $("cmdForm").addEventListener("submit", e => { e.preventDefault(); const t = $("cmd").value.trim(); if (!t) return; send(t); $("cmd").value = ""; $("cmd").blur(); });
+  document.querySelectorAll("[data-cmd]").forEach(b => b.addEventListener("click", () => send(b.dataset.cmd)));
+  $("fx").addEventListener("click", () => send("전체 보기"));
+  $("lines").addEventListener("click", () => { showLines = !showLines; $("lines").classList.toggle("on", showLines); $("lines").textContent = showLines ? "연결선 켬" : "연결선 끔"; });
+  $("save").addEventListener("click", async () => { const j = await (await fetch("/api/export", { method: "POST" })).json(); toast(j.ok ? "저장했어요: " + j.path.split(/[\\/]/).pop() : "저장하지 못했어요"); });
+  function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 3500); }
+  addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") { if (e.key === "Escape") e.target.blur(); return; }
+    if (e.key === "/") { e.preventDefault(); $("cmd").focus(); }
+    if (e.key === "f" || e.key === "F") { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+    if (e.key === "Escape") send("전체 보기");
+  });
+  // 가만히 있으면 요청 막대를 흐리게 (지도를 가리지 않게)
+  let idle; const wake = () => { $("bar").classList.remove("dim"); clearTimeout(idle); idle = setTimeout(() => $("bar").classList.add("dim"), 6000); };
+  addEventListener("mousemove", wake); wake();
+})();
+</script>
+</body>
+</html>

@@ -22,6 +22,18 @@
   const ORCH_URL = /^https:\/\//.test(cfg.ORCH_API_URL || "") ? cfg.ORCH_API_URL : "";
   const hasOrch = !!ORCH_URL;
   const orchToken = () => API.store.get('orch-admin-token', null);
+  const MAP_URL = /^https:\/\//.test(cfg.MAP_API_URL || "") ? cfg.MAP_API_URL : "";
+  const hasMap = !!MAP_URL;
+  const mapToken = () => API.store.get('map-admin-token', null);
+  async function mapPost(body) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 30000);
+    try {
+      const res = await fetch(MAP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal, redirect: 'follow' });
+      const data = await res.json();
+      if (!data.ok) { const e = new Error(data.message || '요청 실패'); e.code = data.error; throw e; }
+      return data;
+    } finally { clearTimeout(t); }
+  }
   async function orchPost(body) {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 30000);
     try {
@@ -57,14 +69,14 @@
   const drawAdmin = (action, extra) => drawPost(Object.assign({ action, token: drawToken() }, extra || {}));
 
   function stopRefresh() { if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; } }
-  const loggedIn = () => !!(API.admin.token() || drawToken() || gameToken() || orchToken());
+  const loggedIn = () => !!(API.admin.token() || drawToken() || gameToken() || orchToken() || mapToken());
 
   /* ---------- 로그인 ---------- */
   function renderLogin(message) {
     stopRefresh();
     view.innerHTML =
       '<section class="card"><h2>관리자 로그인</h2>' +
-      '<p class="sub">관리자 비밀번호를 입력하세요. 모든 메뉴(상황극·수협의 미래·게임 스테이션·AI 오케스트라)에 함께 로그인되고, 이 기기에서는 30일 동안 다시 묻지 않아요.</p>' +
+      '<p class="sub">관리자 비밀번호를 입력하세요. 모든 메뉴(상황극·수협의 미래·게임 스테이션·AI 오케스트라·생각 지도)에 함께 로그인되고, 이 기기에서는 30일 동안 다시 묻지 않아요.</p>' +
       '<form id="login" autocomplete="off">' +
         '<label class="sr-only" for="pw">비밀번호</label>' +
         '<input class="field" id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" required>' +
@@ -81,6 +93,7 @@
       const tries = [];
       if (hasRole) tries.push(API.admin.login(pw.value).then(() => null, e => '상황극: ' + (e.code ? e.message : '연결 실패')));
       if (hasGame) tries.push(gamePost({ action: 'admin_login', password: pw.value }).then(d => { API.store.set('games-admin-token', d.token); return null; }, e => '게임 스테이션: ' + (e.code ? e.message : '연결 실패')));
+      if (hasMap) tries.push(mapPost({ action: 'admin_login', password: pw.value }).then(d => { API.store.set('map-admin-token', d.token); return null; }, e => '생각 지도: ' + (e.code ? e.message : '연결 실패')));
       if (hasOrch) tries.push(orchPost({ action: 'admin_login', password: pw.value }).then(d => { API.store.set('orch-admin-token', d.token); return null; }, e => 'AI 오케스트라: ' + (e.code ? e.message : '연결 실패')));
       if (hasDraw) tries.push(drawPost({ action: 'admin_login', password: pw.value }).then(d => { API.store.set('draw-admin-token', d.token); return null; }, e => '수협의 미래: ' + (e.code ? e.message : '연결 실패')));
       const errs = (await Promise.all(tries)).filter(Boolean);
@@ -99,17 +112,21 @@
       '<h2 class="sec-title">내가 그리는 수협의 미래</h2><div id="drawArea"></div>' +
       '<h2 class="sec-title">신입직원 게임 스테이션</h2><div id="gameArea"></div>' +
       '<h2 class="sec-title">수협 AI 오케스트라</h2><div id="orchArea"></div>' +
+      '<h2 class="sec-title">100명의 생각 지도</h2><div id="mapArea"></div>' +
       '<p style="text-align:center"><button class="btn ghost" id="logout" type="button">로그아웃</button></p>';
     document.getElementById('logout').onclick = logout;
     loadRole();
     loadDraw();
     loadGame();
     loadOrch();
+    loadMap();
   }
   async function logout() {
     stopRefresh();
     const t = drawToken(), gt = gameToken(), ot = orchToken();
     API.store.set('orch-admin-token', null);
+    const mt = mapToken(); API.store.set('map-admin-token', null);
+    if (mt && hasMap) mapPost({ action: 'admin_logout', token: mt }).catch(() => {});
     if (ot && hasOrch) orchPost({ action: 'admin_logout', token: ot }).catch(() => {});
     API.store.set('draw-admin-token', null);
     API.store.set('games-admin-token', null);
@@ -262,6 +279,33 @@
     };
   }
 
+  /* ----- 100명의 생각 지도 ----- */
+  async function loadMap() {
+    const area = document.getElementById('mapArea'); if (!area) return;
+    const note = '<p class="sub">대형 화면(지도)은 강의장 PC에서 <b>local/thought-map/start.bat</b>을 실행하면 열려요. 같은 관리자 비밀번호로 로그인해요.</p>';
+    if (!hasMap) { area.innerHTML = '<section class="card"><p class="sub"><b>시트 미연결.</b> js/config.js의 MAP_API_URL을 설정하세요.</p>' + note + '</section>'; return; }
+    if (!mapToken()) { areaMsg('mapArea', '로그인되지 않았어요.', '생각 지도 Apps Script의 ADMIN_PASSWORD가 입력한 비밀번호와 같은지 확인하세요.'); return; }
+    area.innerHTML = '<p class="loading">불러오는 중…</p>';
+    let d;
+    try { d = await mapPost({ action: 'admin_info', token: mapToken() }); }
+    catch (e) {
+      if (e.code === 'auth') { API.store.set('map-admin-token', null); areaMsg('mapArea', '로그인이 만료됐어요.', '로그아웃 후 다시 로그인해 주세요.'); return; }
+      areaMsg('mapArea', '불러오지 못했어요.', e.message || ''); return;
+    }
+    area.innerHTML = '<section class="card"><h2>메뉴 상태</h2>' +
+      '<div class="lock-state' + (d.locked ? ' is-locked' : '') + '"><span class="light"></span><strong>' + (d.locked ? '비활성' : '활성') + '</strong></div>' +
+      '<p class="sub">지금까지 생각 <b>' + num(d.count) + '</b>개. ' + (d.locked ? '활성화하면 답변을 비우고 <b>새로 시작</b>해요.' : '시작: ' + esc(d.startedAt || '-')) + '</p>' + note +
+      '<button class="btn' + (d.locked ? '' : ' danger') + '" id="mapToggle" type="button">' + (d.locked ? '활성화 (새로 시작)' : '비활성화') + '</button>' +
+      '<p class="status" id="mapStatus"></p></section>';
+    const btn = document.getElementById('mapToggle'); let armed = false;
+    btn.onclick = async () => {
+      if (d.locked && !armed) { armed = true; btn.textContent = '답변을 비우고 시작할까요? (한 번 더 누르기)'; setTimeout(() => { if (armed) { armed = false; btn.textContent = '활성화 (새로 시작)'; } }, 4000); return; }
+      btn.disabled = true; btn.textContent = '바꾸는 중…';
+      try { await mapPost({ action: 'admin_lock', token: mapToken(), locked: !d.locked }); loadMap(); }
+      catch (e) { btn.disabled = false; document.getElementById('mapStatus').textContent = e.message || '바꾸지 못했어요.'; }
+    };
+  }
+
   /* ----- 수협 AI 오케스트라 ----- */
   async function loadOrch() {
     const area = document.getElementById('orchArea'); if (!area) return;
@@ -291,7 +335,7 @@
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && API.admin.token() && document.getElementById('roleToggle')) loadRole(true); });
 
-  if (!hasRole && !hasDraw && !hasGame && !hasOrch) {
+  if (!hasRole && !hasDraw && !hasGame && !hasOrch && !hasMap) {
     view.innerHTML = '<section class="card"><h2>연결된 시트가 없어요</h2><p class="sub">js/config.js의 API_URL, DRAW_API_URL을 설정하세요.</p><a class="btn ghost" href="index.html">메인으로</a></section>';
   } else if (location.hash === '#relogin') { history.replaceState(null, '', 'admin.html'); logout(); }
   else if (loggedIn()) renderDashboard();

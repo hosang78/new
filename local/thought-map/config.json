@@ -1,0 +1,14 @@
+{
+  "_설명": "api_url 에 '100명의 생각 지도' Apps Script 웹 앱 주소(…/exec)를 넣으세요. 모델은 ollama list 에 있는 이름으로.",
+  "api_url": "",
+  "participant_url": "https://hosang78.github.io/new/map.html",
+  "ollama_url": "http://localhost:11434",
+  "embed_model": "bge-m3",
+  "llm_model": "exaone3.5:7.8b",
+  "port": 8787,
+  "poll_sec": 2.0,
+  "join_threshold": 0.6,
+  "merge_threshold": 0.84,
+  "max_groups_per_kind": 10,
+  "minority_ratio": 0.08
+}
